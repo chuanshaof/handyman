@@ -49,9 +49,10 @@ Two things are deliberately left to the agent:
 Handyman is a plain plugin folder. It is not listed on any marketplace.
 
 - **For one session:** `claude --plugin-dir <path to this folder>`
-- **Always on:** copy this folder to `~/.claude/skills/handyman`. Claude Code loads it in the
-  next session as `handyman@skills-dir`, and `claude plugin list` shows it. To remove it,
-  delete that copy.
+- **Always on:** put this folder at `~/.claude/skills/handyman`
+  (`git clone https://github.com/chuanshaof/handyman ~/.claude/skills/handyman`). Claude Code
+  loads it in the next session as `handyman@skills-dir`, and `claude plugin list` shows it.
+  To remove it, delete that folder.
 
 Requires `node` on PATH; `git` is needed for the final audit.
 
