@@ -467,6 +467,16 @@ test('list formats: numbered items, a "Done-when" heading, report sub-headings, 
   assert.match(stop().systemMessage, /handyman: blocked.*parked: 1/);
 });
 
+test('"None" under a heading is an empty list, not an entry', () => {
+  writeRun();
+  bash('true');
+  writeRun({ ...DONE, yard: '- None. No test or check was changed.', parked: '- None' });
+  assert.match(stop().systemMessage, /handyman: done.*yardstick changes: 0, parked: 0/);
+  writeRun();
+  writeRun({ status: 'blocked', parked: 'None.', report: 'Outcome: blocked, details to follow in the next section.' });
+  assert.match(stop().reason, /Parked" is empty/);
+});
+
 // ------------------------------------------------------------ the baseline
 test('a second run file does not reset the audit baseline', () => {
   writeRun();

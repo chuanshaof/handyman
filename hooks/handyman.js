@@ -164,7 +164,9 @@ function subjects(item) {
 
 // An entry that records a refusal opens nothing.
 const voided = item => /(verdict|skeptic)\W{0,12}(reject|unsure)|not\s+authori[sz]ed/i.test(item);
-const entries = (run, name) => items(section(run, name)).filter(i => !voided(i));
+// "- None." under a heading is a way of saying the list is empty, not an entry.
+const NONE = /^\W*(?:none|nothing|n\/a|no (?:changes?|items?))\b/i;
+const entries = (run, name) => items(section(run, name)).filter(i => !voided(i) && !NONE.test(body(i)));
 const subjectsOf = (run, name) => entries(run, name).flatMap(subjects);
 
 // A path is on the record when an entry is about it, its basename, or a directory above it.
@@ -715,7 +717,7 @@ function onRunFile(input, file) {
 function judgeCommand(cmd, cwd, run, runRel, reg, ps) {
   const authorized = subjectsOf(run, 'authori'), ledger = subjectsOf(run, 'yardstick');
   let dir = cwd;
-  const at = w => real(path.resolve(dir, drive(w)));
+  const at = w => absPath(dir, w);
   for (const c of commands(cmd, ps)) {
     if (/^[({]*(cd|pushd|Set-Location|sl)$/i.test(c.w[0] || '') && c.w[1] && !isRedir(c.w[1])) {
       // "cd $(git rev-parse --show-toplevel)" goes to the top of the repository; any other computed target is unknown
@@ -877,7 +879,7 @@ function doneGate(sid, reg, run, unlogged) {
 
 function blockedGate(run, unlogged) {
   const problems = [];
-  if (!section(run, 'parked').trim()) problems.push('status is blocked but "## Parked" is empty. List what needs the user, one list item each: the question, your recommendation, the exact command to run.');
+  if (!section(run, 'parked').trim() || NONE.test(section(run, 'parked'))) problems.push('status is blocked but "## Parked" is empty. List what needs the user, one list item each: the question, your recommendation, the exact command to run.');
   if (run.report.length < 20) problems.push('"## Report" is empty. Write it as the last section: say plainly what is done, what is not, and what you verified.');
   return problems.concat(auditProblems(unlogged));
 }
@@ -896,7 +898,7 @@ function onStop(input) {
   if (run.session && run.session !== sid) return release(`handyman: ${runRel} now names another session, loop released here`);
 
   const ledger = entries(run, 'yardstick'), misreads = ledger.filter(i => /false positive/i.test(i)).length;
-  const tally = `yardstick changes: ${ledger.length - misreads}${misreads ? `, gate misreads: ${misreads}` : ''}, parked: ${items(section(run, 'parked')).length || (section(run, 'parked').trim() ? 1 : 0)}`;
+  const tally = `yardstick changes: ${ledger.length - misreads}${misreads ? `, gate misreads: ${misreads}` : ''}, parked: ${NONE.test(section(run, 'parked')) ? 0 : items(section(run, 'parked')).length || (section(run, 'parked').trim() ? 1 : 0)}`;
   // The audit, run at most once per stop. The user is told when it could not run.
   let seen;
   const unlogged = () => (seen === undefined ? (seen = offRecord(reg, run)) : seen);
@@ -992,4 +994,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseRun, judgeEdit, judgeCommand, segments, shellWords, subjects, logged };
+module.exports = { parseRun, judgeEdit, judgeCommand, segments };
