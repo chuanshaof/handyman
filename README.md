@@ -1,0 +1,238 @@
+# Handyman
+
+An autonomous work loop for Claude Code, with judgment.
+
+You call a handyman, hand over the keys and go out. A good one settles the small stuff
+without phoning you, never paints over the damp, and rings before knocking down a wall.
+
+This plugin makes a coding agent work that way. You hand over a task and walk away. The
+agent keeps working until the task is verifiably done. It makes the calls it is confident
+about without asking, it has to prove its case before it touches a test, a check, a
+threshold or a seed, and it parks anything that cannot be undone for you to decide. It may
+still ask you a question when it chooses to.
+
+```
+/handyman the nightly eval regressed 4 points since Tuesday, find out why and fix it
+```
+
+## Why
+
+Existing loops solve "keep going" but not "use judgment while you do":
+
+- A plain loop that never asks will sooner or later make a failing test pass by editing the
+  test, raising a tolerance, or hunting for a seed that works.
+- A careful agent that always asks pings you every five minutes about things you would have
+  waved through.
+
+Handyman sorts every decision by its gravity instead of asking about all of them or none of them.
+
+| Gravity | Examples | What the agent does |
+|---|---|---|
+| Routine | Reversible, in scope, one sensible option | Does it |
+| Judgment call | Design choice, ambiguous requirement, which hypothesis first | Takes its own recommendation, logs one line |
+| Yardstick | Editing existing tests, expected values, tolerances, timeouts, seeds, skips, lint or type suppressions, CI config | Must show the check is wrong and not the code, get an independent skeptic's verdict, and log it before the edit is allowed |
+| Hard stop | Force-push, `reset --hard`, deleting data, publishing, deploying, forcing a merge | Parks it with a recommendation (or asks) and keeps working on the rest |
+
+The first two tiers are doctrine (the skill). The last two are also enforced by hooks.
+
+Two things are deliberately left to the agent:
+
+- **Questions.** Nothing stops it from asking. It is told not to ask about what it is
+  confident of, and to ask through the question dialog when only you can answer: the run
+  waits there for your reply. A question typed as plain text does not pause an active run.
+- **Merges.** A merge is fine when it is clean: no conflicts, checks passing, nothing that
+  causes issues. The agent is reminded of that condition each time it runs a merge. Forcing
+  one (`gh pr merge --admin`, `git merge -X theirs`) is a hard stop.
+
+## Install
+
+Handyman is a plain plugin folder. It is not listed on any marketplace.
+
+- **For one session:** `claude --plugin-dir <path to this folder>`
+- **Always on:** copy this folder to `~/.claude/skills/handyman`. Claude Code loads it in the
+  next session as `handyman@skills-dir`, and `claude plugin list` shows it. To remove it,
+  delete that copy.
+
+Requires `node` on PATH; `git` is needed for the final audit.
+
+Unattended runs need a permission mode that does not prompt. Use auto mode (Shift+Tab, or
+`claude --permission-mode auto`). In `default` or `acceptEdits` mode a permission prompt
+will sit there until you come back; Handyman warns you about this when a run starts.
+
+## Use
+
+| Command | What it does |
+|---|---|
+| `/handyman <task>` | Start a run. `/handyman` alone takes the task already under discussion. |
+| `/handyman resume [file]` | Pick a run back up, for example after you answered what it parked. |
+| `/handyman-status [file]` | Progress, yardstick changes, parked items, report. |
+| `/handyman-stop` | Release the loop now. Typing `stop handyman` works too. |
+| `/handyman-help` | Reference card. |
+
+If you gave a time limit ("spend at most two hours"), the agent records it as
+`budget_minutes` and is told to wrap up once it is spent.
+
+When you come back, read the report in the chat or in `.handyman/<slug>.md`. Yardstick
+changes come first in the report. The one-line tally printed when the loop is released is
+written by the hook, not by the model:
+
+```
+handyman: done: .handyman/fix-eval.md (yardstick changes: 1, gate misreads: 1, parked: 0, blocked stops: 3)
+```
+
+`gate misreads` counts entries the agent logged as `false positive`: ordinary code the gate
+took for a check. If the audit could not run, the tally ends with `not audited` and the reason.
+
+## How it works
+
+**The run file.** The first thing the agent does is write `.handyman/<slug>.md`: goal,
+Done-when checklist, scope, the assumptions it made instead of asking, then a log, a ledger
+of yardstick changes, parked items and the final report. The file is the agent's memory
+across context compaction and your audit trail afterwards. Writing it arms the hooks for
+that session and records the commit the run starts from. It is added to
+`.git/info/exclude`, so it stays out of `git status`.
+
+**The loop (Stop hook).** While the run file says `status: active`, the agent cannot end
+its turn: it is sent back to the first unchecked Done-when item. The loop ends only through
+the file:
+
+| Status | Meaning |
+|---|---|
+| `done` | Audited before release, see below |
+| `blocked` | Everything left needs you; requires parked items and a report, and is audited too |
+| `waiting` | A background job is running; the session sleeps and is woken when it finishes |
+| `stopped` | You called it off |
+
+An active run may also end its turn while one of its own subagents is still running: the
+session is woken when the subagent returns.
+
+**The audit.** A `done` is refused while a Done-when box is unticked, the report is empty,
+or Done-when items were removed, reworded or narrowed since the run started (moved
+goalposts; appending evidence is fine, appending "except the slow tests" is not). If a
+file was edited after the last command the agent ran, it is sent back once to re-run the
+checks, because that edit is unverified.
+
+Both `done` and `blocked` are refused while the net change since the starting commit holds
+a yardstick change with no ledger entry. The hook reads one `git diff` against that commit
+and judges every changed file the way it judges an edit, so the route does not matter: an
+edit, `sed`, a script, a checkout of an older version. New untracked test files and check
+configs are included. A change another session made is logged as `not mine`.
+
+**The gates (PreToolUse hook).** While a run is armed:
+
+- Denied until the file has a ledger entry: edits that change or delete lines a test file
+  had when the run started, edits to check configuration (CI, git hooks, lint, type and
+  test configs, and the check-related lines of `pyproject.toml`, `package.json` and the
+  like), new suppressions and skips, changed seeds, changed thresholds, tolerances,
+  timeouts, sleeps and retry counts, changed numbers in assertions, and new empty error
+  handlers. The denial carries the gravity check: state the claim, try the code fix first,
+  find independent evidence, ask the skeptic.
+- Free: adding tests, reworking files and lines the run itself created, and putting back
+  what was there when the run started. Pinning a literal seed where there was none is
+  allowed with a reminder that a check which only passes with one seed is still failing.
+- Shell routes are read too: `sed -i`, `rm`, `mv`, `cp` and redirects onto existing test
+  files, new check configs written by heredoc, `--no-verify`, snapshot updates. Commands
+  are parsed through comments, line continuations, wrappers (`env`, `timeout`, `npx`),
+  nested shells (`bash -c`), `$(...)` and PowerShell blocks; text inside quotes and
+  heredocs is data and trips nothing.
+- Hard-stop commands are denied unless the agent can quote your explicit authorisation
+  under `## Authorized`: force-push, `reset --hard`, `git clean -f`, discarding all
+  changes, discarding changes that were uncommitted before the run, `git stash drop`,
+  deleting branches, broad `rm -rf`, publishing, forced merges, `gh release create`,
+  `terraform apply`, `kubectl delete` and similar. Dry runs pass.
+- `ScheduleWakeup` is denied: the session is woken when a subagent or background command
+  finishes, and a timer left behind would fire after the run is over. A self-paced `/loop`
+  in the same session therefore ends while a run is armed.
+
+**The ledger.** An entry is a list item under `## Yardstick changes` that starts with a
+path (or a label such as `skip-hooks`, `update-snapshots`, `done-when`) in backticks. A
+sentence that merely mentions a file opens nothing, and neither does an entry that records
+a REJECT or UNSURE verdict. For ordinary code the gate misread, the agent logs
+`false positive:` with a reason and needs no skeptic; you see those counted separately.
+`## Authorized` works the same way: the label, then your words in quotes.
+
+**The skeptic (subagent).** `handyman-skeptic` starts from "the check is right, the code is
+wrong", is given the failing output and the proposed diff but not the agent's conclusion,
+and returns UPHOLD, REJECT or UNSURE with evidence.
+
+**Kill switch, compaction, /clear.** `/handyman-stop` is handled by a hook before the model
+sees it, so it always releases the loop. After a compaction or `--resume` the run is
+re-injected into context. `/clear` releases it. A run that was stopped and resumed keeps
+its starting commit, so the audit still covers the first leg.
+
+**Several sessions in one working tree.** A run belongs to one session; hooks in other
+sessions stay silent. The audit sees the whole working tree, so a yardstick change another
+session made during the run is flagged and has to be logged as `not mine`. Files that
+already had uncommitted changes when the run started keep their edit-time protection and
+are left out of the audit, because their starting state is unknown. The hook's git calls
+only read (no staging, no commits, no optional index locks); its one write inside `.git`
+is the `info/exclude` line.
+
+Every hook exits immediately in sessions without an armed run, and fails open: an internal
+error never blocks a tool call or traps a session.
+
+## Files
+
+```
+.claude-plugin/plugin.json
+skills/handyman/SKILL.md          the doctrine: arm, decide by gravity, loop, finish honestly
+skills/handyman-status, -stop, -help
+agents/handyman-skeptic.md        independent second opinion on check changes
+hooks/hooks.json, handyman.js     the loop, the gates, the audit (no dependencies)
+test/handyman.test.js             node test/handyman.test.js
+```
+
+## Limits
+
+- The gates are tripwires, not a sandbox. A script, `git apply`, `patch`, `python -c` or
+  `find -delete` that rewrites a check gets past them and is caught by the final audit
+  only. In a folder that is not a git repository (or has no commit yet) there is no audit:
+  the agent is told so at the start and the tally says `not audited`.
+- The audit compares with the commit the run started from. If the run merges, pulls,
+  rebases or switches branch, incoming changes to tests and checks show up as well and need
+  a `not mine` entry (an entry may name a directory).
+- A ledger entry opens the gate for that file for the rest of the run. Later edits to the
+  same file pass with a reminder, not a second block.
+- The ledger and the Authorized quotes are written by the agent. The hooks guarantee they
+  exist and are put in front of you, not that they are true. Read the yardstick section.
+- The agent can end the loop by writing `status: stopped` itself. That is against the
+  doctrine, and the release message then shows how many changes are off the record.
+- Patterns decide what counts. Paths decide what is a test or check file (`tests/`,
+  `*.test.ts`, `test_*.py`, `.github/workflows/`, lint and test configs); unusual layouts
+  need a line added to `TEST_AREA`, `TEST_FILE` or `CHECK_CONFIG` in `hooks/handyman.js`.
+  Keywords decide what is a knob (`timeout`, `retries`, `threshold`, `tolerance`, `sleep`
+  and the like, with the number on the same line). Not recognised: `eps`, `abs=`, `rel=`, a
+  value bound on another line, an early `return` added to a test, mocking the thing under
+  test. Those rest on the doctrine and the skeptic.
+- The gates lean towards asking. In code that existed before the run, any changed timeout,
+  sleep or retry count, any broad empty handler and any change to an original test line
+  (an import rename included) needs an entry, if only a `false positive` one.
+- `waiting` sleeps for as long as any background task is alive. A dev server that never
+  exits keeps the session asleep until you return.
+- `CronCreate` is not gated; only `ScheduleWakeup` is.
+- Claude Code itself ends a turn after 8 consecutive blocked stops with no tool call in
+  between. Handyman's own cap is `max_stops` in the run file (default 50); when it is spent
+  the run is released as `stopped`.
+- Developed and tested on Windows (Git Bash and PowerShell). The hook has no
+  platform-specific dependencies, but macOS and Linux have not been run.
+
+## Prior art
+
+Nothing found does the whole job, so this borrows from each:
+
+- [`/goal`](https://code.claude.com/docs/en/goal) (built into Claude Code): keeps working
+  until a condition holds, judged by a small model reading the transcript. The closest
+  built-in to the loop half. It has no notion of gravity and its judge cannot run anything.
+- [Auto mode](https://code.claude.com/docs/en/permission-modes) (built in): a classifier
+  approves routine tool calls and blocks destructive ones. Handyman relies on it for
+  unattended permissions and adds the layer it does not cover: the integrity of the checks.
+- [ralph-loop](https://claude.com/plugins/ralph-loop) (official plugin): the Stop-hook loop
+  that feeds the same prompt back until a completion promise appears. Handyman uses the same
+  mechanism with a state file and an audit in place of the promise.
+- [Effective harnesses for long-running agents](https://anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+  (Anthropic): progress file as memory, tests as the oracle, and the instruction that it is
+  unacceptable to remove or edit tests. Handyman turns that instruction into a gate.
+- [tdd-guard](https://github.com/nizos/tdd-guard): hooks that enforce test-first. It gates
+  implementation edits; Handyman gates edits to the tests themselves.
+- [Escalation vs autonomy](https://gptme.github.io/gptme-contrib/lessons/autonomous/escalation-vs-autonomy.html)
+  (gptme): proceed on reversible decisions, escalate irreversible or costly ones.
