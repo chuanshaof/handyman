@@ -1,0 +1,41 @@
+---
+name: handyman-help
+description: Quick reference for the handyman plugin - commands, run statuses, gravity tiers and what the hooks enforce. Use for "/handyman-help", "handyman help", "how do I use handyman".
+---
+
+Print this card as is, then stop.
+
+```
+HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
+          settles the small stuff, never paints over the damp (the checks),
+          rings you before knocking down a wall (anything that cannot be undone)
+
+  /handyman <task>           start a run; works until verifiably done, decides what it can
+  /handyman                  same, for the task already under discussion
+  /handyman resume [file]    pick a run back up (after answering what it parked)
+  /handyman-status [file]    progress, yardstick changes, parked items, report
+  /handyman-stop             release the loop now (also: "stop handyman")
+
+  Run file   .handyman/<slug>.md   brief, log, ledger, report. Kept out of git status.
+  Status     active | waiting | done | blocked | stopped
+
+  Gravity    Routine         reversible, obvious            -> does it
+             Judgment call   real fork, reversible          -> decides, logs one line
+             Yardstick       tests, checks, thresholds,     -> must prove the check is wrong,
+                             seeds, skips, suppressions        get a skeptic's verdict, log it
+             Hard stop       irreversible or outward        -> parks it for you
+
+  Free       adding tests, reworking the run's own files, putting original lines back
+  Allowed    asking you a question when it chooses to; merging when the merge is clean
+
+  Hooks      Stop          turn cannot end while the run is active; "done" and "blocked"
+                           are audited against the commit the run started from
+             PreToolUse    blocks unlogged check changes, hard-stop commands
+                           and wake-up timers
+             UserPrompt    /handyman-stop always releases the loop
+             SessionStart  re-injects the run after compaction or resume
+             /clear        releases the run; /handyman resume picks it up again
+
+  Unattended runs need a permission mode that does not prompt: auto mode (Shift+Tab).
+  Tests: node test/handyman.test.js      Docs: README.md in the plugin folder
+```
