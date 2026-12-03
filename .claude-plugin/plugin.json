@@ -1,0 +1,10 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "handyman",
+  "version": "0.1.0",
+  "description": "Autonomous work loop with judgment. Keeps the agent working until the task is verifiably done, lets it make the calls it is confident about, and makes it prove its case before changing tests, checks, thresholds or seeds.",
+  "author": {
+    "name": "chuanshaof"
+  },
+  "keywords": ["autonomous", "loop", "stop-hook", "guardrails", "tests"]
+}
