@@ -6,5 +6,9 @@
   "author": {
     "name": "chuanshaof"
   },
+  "homepage": "https://github.com/chuanshaof/handyman",
+  "repository": "https://github.com/chuanshaof/handyman",
+  "license": "MIT",
+  "icon": ".claude-plugin/icon.png",
   "keywords": ["autonomous", "loop", "stop-hook", "guardrails", "tests"]
 }
