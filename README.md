@@ -161,7 +161,10 @@ wrong", is given the failing output and the proposed diff but not the agent's co
 and returns UPHOLD, REJECT or UNSURE with evidence.
 
 **Kill switch, compaction, /clear.** `/handyman-stop` is handled by a hook before the model
-sees it, so it always releases the loop. After a compaction or `--resume` the run is
+sees it, so it always releases the loop. Esc is not a stop: it only interrupts the current
+step, and the run carries on after your next message, which is what you want when you step
+in to correct course. The hook tells you so when a run is armed, and again on each message
+you send while one is active. After a compaction or `--resume` the run is
 re-injected into context. `/clear` releases it. A run that was stopped and resumed keeps
 its starting commit, so the audit still covers the first leg.
 

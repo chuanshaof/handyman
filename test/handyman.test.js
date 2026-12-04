@@ -567,7 +567,7 @@ test('kill switch: /handyman-stop disarms without the model', () => {
     assert.match(context(say(words)), /HANDYMAN DISARMED/, words);
   }
   writeRun();
-  assert.strictEqual(say('how do I stop handyman if it loops?'), null, 'a question about the switch is not the switch');
+  assert.match(say('how do I stop handyman if it loops?').systemMessage, /run still active.*handyman-stop ends it/, 'a question about the switch is not the switch, and the user is told the run goes on');
   say('/handyman-stop');
 });
 

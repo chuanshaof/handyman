@@ -705,13 +705,14 @@ function onRunFile(input, file) {
 
   const out = { additionalContext: `HANDYMAN ARMED: ${relTo(next.project, file)} (max_stops ${run.maxStops}). Your turn will not end until the status is done, blocked or stopped. Print the brief in six lines or fewer and start working.` };
   if (!next.baseSha) out.additionalContext += '\nNo git baseline here (not a repository, or no commits yet), so the final audit is off and only the edit gates watch the checks. Say so in the Report.';
+  // Told to the user, not the model: few people read the README before pressing Esc.
+  let note = `handyman: run armed: ${relTo(next.project, file)}. Esc only pauses the current step and the run carries on after your next message; /handyman-stop ends it.`;
   const mode = input.permission_mode;
   if (mode && !['auto', 'bypassPermissions', 'dontAsk'].includes(mode)) {
     out.additionalContext += `\nPermission mode is "${mode}": commands may wait on prompts nobody will answer. Say so once in your kickoff line.`;
-    emit({ systemMessage: `handyman: permission mode is "${mode}", so permission prompts will stall the run while you are away. Switch to auto mode (Shift+Tab) for unattended work.`, hookSpecificOutput: { hookEventName: 'PreToolUse', ...out } });
-    return;
+    note += `\nhandyman: permission mode is "${mode}", so permission prompts will stall the run while you are away. Switch to auto mode (Shift+Tab) for unattended work.`;
   }
-  pre(out);
+  emit({ systemMessage: note, hookSpecificOutput: { hookEventName: 'PreToolUse', ...out } });
 }
 
 function judgeCommand(cmd, cwd, run, runRel, reg, ps) {
@@ -948,7 +949,11 @@ function onPrompt(input) {
     setStatus(reg.runFile, 'stopped');
     return emit({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `HANDYMAN DISARMED by the user: ${relTo(reg.project, reg.runFile)} is now status: stopped and the loop is released. Do not continue the run.` } });
   }
-  if (/^\s*\/(handyman:)?handyman(\s|$)/i.test(prompt) && !(reg && reg.runFile)) saveReg(sid, { pendingAt: Date.now() });
+  if (/^\s*\/(handyman:)?handyman(\s|$)/i.test(prompt) && !(reg && reg.runFile)) return saveReg(sid, { pendingAt: Date.now() });
+  // A message during a run (often after Esc) does not end it: say so where the user will see it.
+  if (!reg || !reg.runFile) return;
+  try { if (!LIVE.has(parseRun(fs.readFileSync(reg.runFile, 'utf8')).status)) return; } catch { return; }
+  emit({ systemMessage: `handyman: run still active (${relTo(reg.project, reg.runFile)}): it carries on after this message. /handyman-stop ends it.` });
 }
 
 // /clear ends the run. Some versions keep the session id across it (SessionStart sees the
