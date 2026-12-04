@@ -26,7 +26,9 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
              Hard stop       irreversible or outward        -> parks it for you
 
   Free       adding tests, reworking the run's own files, putting original lines back
-  Allowed    asking you a question when it chooses to; merging when the merge is clean
+  Questions  asked up front, all at once, before work starts: vague or conflicting
+             rules, a task with no checkable outcome. Later only for surprises.
+  Allowed    merging when the merge is clean
 
   Hooks      Stop          turn cannot end while the run is active; "done" and "blocked"
                            are audited against the commit the run started from

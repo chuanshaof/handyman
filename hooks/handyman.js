@@ -889,7 +889,7 @@ function onStop(input) {
   if (!reg) return;
   if (!reg.runFile) {            // "/handyman" was typed but no run file ever appeared: one reminder, then let go
     dropReg(sid);
-    return block('HANDYMAN: /handyman was called but no run file was written, so nothing is armed. If there is a task: write the run file now (step 1 of the handyman skill: .handyman/<slug>.md with status: active and this session id), then start the work. If there is genuinely nothing to run, say so and end your turn.');
+    return block('HANDYMAN: /handyman was called but no run file was written, so nothing is armed. If there is a task: write the run file now (step 1 of the handyman skill: .handyman/<slug>.md with status: active and this session id), then start the work. If you are waiting for the user to answer your questions from the brief, or there is genuinely nothing to run, say so and end your turn.');
   }
   const runRel = relTo(reg.project, reg.runFile);
   const release = msg => { dropReg(sid); emit({ systemMessage: msg }); };

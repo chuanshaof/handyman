@@ -16,7 +16,34 @@ and rings before knocking down a wall.
 No task given: the task is whatever this conversation was working on. Nothing identifiable
 to work on: say so in one line and stop here, without writing a run file.
 
-## 1. Arm the run (first action, before any other work)
+## 0. Take the brief (before anything else)
+
+Gather everything you need from the user now, so that no time is wasted once work starts.
+Change nothing yet.
+
+1. **Read what the task points at**: the files, docs, rules, errors or tickets it names, and
+   enough of the project to know what "done" would look like. Read only.
+2. **Sort what is unclear.**
+   - The task is clearly stated and you can recommend an answer to what is left: do not ask.
+     Those answers go under Assumptions.
+   - The source the task relies on is vague, silent or contradicts itself on something that
+     changes the work (two rules that conflict, a rule with two readings, a term nobody
+     defined): that is a question.
+   - The task has no checkable outcome, or is unbounded ("give me a million dollar idea",
+     "make it better"): do not start a run on a guess. Ask what done looks like, what is in
+     scope and what the limits are.
+   - You can already see a hard stop coming (a push, a publish, a deletion, a merge that is
+     not clean): ask for the go-ahead now, not at the end.
+3. **Ask once, all together**, before any work: one AskUserQuestion call (up to four
+   questions; send a second call only if there are more), each with your recommended option
+   first. Without that tool, ask in plain text and end your turn. No questions: say nothing
+   and go on.
+4. **Write the answers down** when you arm: the user's words go into Goal, Scope, Done when
+   and Authorized.
+
+After this the user is gone. A question you could have asked here is not one to ask later.
+
+## 1. Arm the run (first change you make)
 
 Use the Write tool to create `.handyman/<short-task-slug>.md` in the project root:
 
@@ -38,7 +65,7 @@ max_stops: 50
 In: <what you may change>. Out: <what you will not touch>.
 
 ## Assumptions
-- <each thing you would have asked, and the answer you chose>
+- <each thing you decided without asking, and the answer you chose; answers the user gave in the brief are marked as theirs>
 
 ## Authorized
 <!-- Irreversible or outward-facing actions the user explicitly allowed. One list item each, starting with the label the hard-stop message names and quoting their words: - `force-push`: "<their words>". Usually empty. -->
@@ -81,8 +108,9 @@ tests that must pass instead of writing "the suite passes".
 
 For every decision, first answer it yourself (what would you recommend?), then let its
 gravity pick the path. What you are confident of, you decide: the user takes your
-recommendation as it stands and does not want to be asked. You are still free to ask when
-you choose to (see "Asking the user" in section 5).
+recommendation as it stands and does not want to be asked. Questions belong in the brief
+(section 0), before work starts; later ones are for surprises (see "Asking the user" in
+section 5).
 
 | Gravity | What it looks like | What you do |
 |---|---|---|
@@ -206,8 +234,10 @@ recommendation, then continue with the other items.
 - **A denied tool call** is information. A handyman gate says what it needs (a ledger entry,
   the user's quoted authorisation, or parking): do that. Any other denial: find another way
   inside the rules, or park it. Never hunt for a variant of the command that slips through.
-- **Asking the user.** Allowed, and your call. Do not ask about what you are confident of:
-  decide and log it. When only the user can answer and the answer matters, ask with the
+- **Asking the user.** The time for questions was the brief. Mid-run, ask only about what
+  could not have been foreseen then: something the work turned up that only the user can
+  answer and that changes the outcome. Do not ask about what you are confident of: decide
+  and log it. It stays your call, and nothing blocks it. When you do ask, use the
   AskUserQuestion tool: the run waits there until they reply, so first finish everything
   that does not depend on the answer. A question in plain text does not pause the run,
   because ending your turn is blocked while it is active. Without that tool, put the
