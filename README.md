@@ -188,6 +188,7 @@ error never blocks a tool call or traps a session.
 ```
 .claude-plugin/plugin.json
 skills/handyman/SKILL.md          the doctrine: arm, decide by gravity, loop, finish honestly
+skills/handyman/commit-hooks.md   read only when a repo has commit hooks: what to ask, what to run at the end
 skills/handyman-status, -stop, -help
 agents/handyman-skeptic.md        independent second opinion on check changes
 hooks/hooks.json, handyman.js     the loop, the gates, the audit (no dependencies)
