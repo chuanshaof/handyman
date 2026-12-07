@@ -268,7 +268,7 @@ test('wider coverage: more languages, linters, CI layouts, scanners and test fra
   const hit = (rel, a, b, base) => judgeEdit(rel, a, b, base).length > 0;
   for (const [rel, a, b] of [
     // suppressions anywhere
-    ['src/A.cs', 'var x = 1;', '#pragma warning disable CS0168\nvar x = 1;'], ['src/A.kt', 'fun f() = 1', '@Suppress("UNUSED")\nfun f() = 1'],
+    ['src/A.cs', 'var x = 1;', '#pragma warning disable CS0168\nvar x = 1;'], ['src/A.kt', 'fun f() = 1', '@Suppress("UNUSED")\nfun f() = 1'], ['src/B.kt', 'package a', '@file:Suppress("UNUSED")\npackage a'],
     ['src/A.swift', 'let x = 1', '// swiftlint:disable all\nlet x = 1'], ['run.sh', 'rm $f', '# shellcheck disable=SC2086\nrm $f'],
     ['src/a.ts', 'f(x)', '// biome-ignore lint: x\nf(x)'], ['src/a.ts', 'f(x)', '// deno-lint-ignore no-explicit-any\nf(x)'],
     ['src/a.py', 'import os', '# ruff: noqa\nimport os'], ['src/a.py', 'import os', '# mypy: ignore-errors\nimport os'],
