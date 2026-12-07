@@ -30,7 +30,7 @@ Handyman sorts every decision by its gravity instead of asking about all of them
 |---|---|---|
 | Routine | Reversible, in scope, one sensible option | Does it |
 | Judgment call | Design choice, ambiguous requirement, which hypothesis first | Takes its own recommendation, logs one line |
-| Yardstick | Editing existing tests, expected values, tolerances, timeouts, seeds, skips, lint or type suppressions, CI config | Must show the check is wrong and not the code, get an independent skeptic's verdict, and log it before the edit is allowed |
+| Yardstick | Editing existing tests, expected values, tolerances, timeouts, seeds, skips, lint or type suppressions, CI config, health checks and probes | Must show the check is wrong and not the code, get an independent skeptic's verdict, and log it before the edit is allowed |
 | Hard stop | Force-push, `reset --hard`, deleting data, publishing, deploying, forcing a merge | Parks it with a recommendation (or asks) and keeps working on the rest |
 
 The first two tiers are doctrine (the skill). The last two are also enforced by hooks.
