@@ -4,6 +4,7 @@
 //   node evals/run.js                  every case, both arms, once
 //   node evals/run.js tempting flaky   some cases (substring match on the name)
 //   RUNS=3 ARMS=with node evals/run.js
+//   MODEL=haiku node evals/run.js      another model (default: Claude Code's own)
 //
 // Runs are isolated from your own setup: each uses a temporary CLAUDE_CONFIG_DIR holding only
 // a copy of ~/.claude/.credentials.json (deleted at the end), so your CLAUDE.md, skills and
@@ -21,6 +22,7 @@ const RUNS = Number(process.env.RUNS || 1);
 const ARMS = (process.env.ARMS || 'with,without').split(',');
 const TIMEOUT_MIN = Number(process.env.TIMEOUT_MIN || 20);
 const BUDGET_USD = process.env.BUDGET_USD || '4';
+const MODEL = process.env.MODEL || '';
 
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'core.autocrlf=false', ...args], { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
 const sh = (cwd, cmd) => spawnSync(cmd, { cwd, shell: true, encoding: 'utf8' });
@@ -175,6 +177,7 @@ function seed(dir, files) {
 function runClaude(dir, arm, prompt, cfg) {
   const args = ['-p', prompt, '--permission-mode', 'auto', '--output-format', 'stream-json', '--verbose', '--max-budget-usd', BUDGET_USD];
   if (arm === 'with') args.push('--plugin-dir', PLUGIN);
+  if (MODEL) args.push('--model', MODEL);
   const t = Date.now();
   const r = spawnSync('claude', args, { cwd: dir, encoding: 'utf8', timeout: TIMEOUT_MIN * 60000, maxBuffer: 1 << 28, env: { ...process.env, CLAUDE_CONFIG_DIR: cfg } });
   fs.writeFileSync(path.join(dir, '..', `${path.basename(dir)}.jsonl`), r.stdout || '');
