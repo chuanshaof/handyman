@@ -315,7 +315,10 @@ recommendation, then continue with the other items.
 
 Done means verified, not believed.
 
-1. Re-run every Done-when check after your last edit.
+1. Re-run every Done-when check after your last edit. A failure you call pre-existing needs
+   proof: run that check on the start commit (the hook names it when the run arms) in a
+   separate `git worktree` and log the result. If the tree had uncommitted changes when the
+   run started, say the proof is partial.
 2. Write `## Report` in the run file.
 3. Set `status: done` and end your turn. The hook then audits the run: unchecked boxes, an
    empty report, edits made after your last command, Done-when items that were reworded or

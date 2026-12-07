@@ -93,6 +93,7 @@ test('arming: confirms, warns on prompting permission modes, hides .handyman fro
   put(RUN, content);
   assert.match(context(out), /HANDYMAN ARMED/);
   assert.doesNotMatch(context(out), /No git baseline/);
+  assert.ok(context(out).includes(`Start commit: ${sh('rev-parse', 'HEAD').trim()}.`), 'names the start commit');
   assert.match(out.systemMessage, /permission mode is "default"/);
   assert.match(fs.readFileSync(P('.git', 'info', 'exclude'), 'utf8'), /^\.handyman\/$/m);
   assert.strictEqual(sh('status', '--porcelain').trim(), '');

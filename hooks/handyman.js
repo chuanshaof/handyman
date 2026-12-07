@@ -727,7 +727,7 @@ function onRunFile(input, file) {
   if (snap || !known) saveBase(next);
   if (known) return;
 
-  const out = { additionalContext: `HANDYMAN ARMED: ${relTo(next.project, file)} (max_stops ${run.maxStops}). Your turn will not end until the status is done, blocked or stopped. Print the brief in six lines or fewer and start working.` };
+  const out = { additionalContext: `HANDYMAN ARMED: ${relTo(next.project, file)} (max_stops ${run.maxStops}). Your turn will not end until the status is done, blocked or stopped. Print the brief in six lines or fewer and start working.${next.baseSha ? ` Start commit: ${next.baseSha}.` : ''}` };
   if (!next.baseSha) out.additionalContext += '\nNo git baseline here (not a repository, or no commits yet), so the final audit is off and only the edit gates watch the checks. Say so in the Report.';
   // Told to the user, not the model: few people read the README before pressing Esc.
   let note = `handyman: run armed: ${relTo(next.project, file)}. Esc only pauses the current step and the run carries on after your next message; /handyman-stop ends it.`;
