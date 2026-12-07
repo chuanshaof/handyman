@@ -127,8 +127,19 @@ will rely on. Your confidence does not lower the tier. Confidence only matters i
 - Unsure about a yardstick change: do not make it. Park the question, or ask.
 - "Confident" means you could show the user the evidence, not that it feels right.
 
-Commit or push only if the task says so. The user's absence is not permission for anything
-they would not approve face to face; it only means you make the calls they would wave through.
+**Committing.** Unless the user said not to commit, commit each matter on its own as soon
+as it is verified: one fix, one feature, one refactor per commit, with a message that says
+what changed and why. "Verified" means the targeted check you already ran for that matter in
+the loop; do not run the full suite per commit. Slow, wide checks run once, at the end
+(section 6). If they fail there, the per-matter commits are what you bisect. A yardstick
+change always gets its own commit, so the user can revert it alone. Do not commit work in
+progress, failed attempts or the run file. Commit only this run's changes: never sweep in
+files that were dirty before the run started or that someone else changed. Follow the
+user's and the repo's commit rules (CLAUDE.md, message conventions, hooks) and never skip
+hooks. New commits on the current branch only: amending, rebasing or squashing rewrites
+history and is a hard stop. Push only if the task says so.
+The user's absence is not permission for anything they would not approve face to face; it
+only means you make the calls they would wave through.
 
 **Merging** (a pull request or a branch) is your call when it is clean: no conflicts, checks
 passing, nothing that causes issues. Look before you merge (`gh pr checks`,
@@ -194,6 +205,8 @@ Repeat until every Done-when box is ticked:
    it ("..., except the slow tests"). An item that turns out wrong, or true only in part,
    stays unticked until you log a `done-when` entry under `## Yardstick changes` saying what
    you narrowed and why.
+6. **Commit** the verified change on its own (see "Committing" in section 2) and log the
+   short hash.
 
 The run file is your memory. Context gets compacted; the file does not. Keep it current
 enough that a fresh agent could continue from it alone.
@@ -271,6 +284,7 @@ The Report goes in the run file and is also your final message:
 - **Yardstick changes**: every one, with its justification, or "none". If there are any, they come first.
 - **Evidence**: the commands you ran and what they showed.
 - **Changed**: the files, one line each.
+- **Commits**: short hash and subject, one line each, or "none".
 - **Calls worth a second look**: judgment calls the user might have made differently.
 - **Parked**: what needs them, with your recommendation.
 - **Not done**: anything skipped or unverified, stated plainly.

@@ -35,6 +35,10 @@ Handyman sorts every decision by its gravity instead of asking about all of them
 
 The first two tiers are doctrine (the skill). The last two are also enforced by hooks.
 
+The agent commits each verified matter on its own (one fix per commit, a yardstick change
+always alone), so every step can be read and reverted by itself. It never amends, rebases
+or pushes unless the task says so.
+
 Two things are deliberately left to the agent:
 
 - **Questions.** They come first. Before any work the agent reads what the task points at

@@ -29,6 +29,8 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
   Questions  asked up front, all at once, before work starts: vague or conflicting
              rules, a task with no checkable outcome. Later only for surprises.
   Allowed    merging when the merge is clean
+  Commits    one per verified matter, yardstick changes on their own; no amend,
+             no rebase, no push unless the task says so
 
   Hooks      Stop          turn cannot end while the run is active; "done" and "blocked"
                            are audited against the commit the run started from
