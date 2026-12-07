@@ -298,6 +298,26 @@ test('wider coverage: more languages, linters, CI layouts, scanners and test fra
   ]) assert.ok(!hit(rel, a, b), `${rel}: ${b}`);
 });
 
+test('operational checks are yardsticks: health checks, probes and grace periods', () => {
+  const { judgeEdit } = require(HOOK);
+  const why = (rel, a, b) => judgeEdit(rel, a, b).join(' ');
+  for (const [rel, a, b] of [
+    ['infra/stack.yaml', 'HealthCheckGracePeriod: 60', 'HealthCheckGracePeriod: 900'], ['infra/stack.yaml', 'HealthCheckIntervalSeconds: 10', 'HealthCheckIntervalSeconds: 60'],
+    ['infra/stack.yaml', 'UnhealthyThresholdCount: 2', 'UnhealthyThresholdCount: 10'], ['infra/main.tf', 'health_check_grace_period = 60', 'health_check_grace_period = 600'],
+    ['k8s/deploy.yaml', 'initialDelaySeconds: 5', 'initialDelaySeconds: 300'], ['k8s/deploy.yaml', 'failureThreshold: 3', 'failureThreshold: 30'],
+    ['k8s/deploy.yaml', 'periodSeconds: 5', 'periodSeconds: 60'], ['docker-compose.yml', 'start_period: 10s', 'start_period: 600s'],
+  ]) assert.match(why(rel, a, b), /threshold, tolerance, timeout/, `${rel}: ${b}`);
+  assert.strictEqual(why('src/poll.ts', 'const POLL_INTERVAL = 5;', 'const POLL_INTERVAL = 10;'), '', 'a poll interval is not a check');
+  assert.strictEqual(why('src/billing.py', 'period = 30', 'period = 31'), '', 'a billing period is not a check');
+  for (const cmd of ['aws cloudformation deploy --template-file t.yaml --stack-name s', 'aws --region us-east-1 autoscaling update-auto-scaling-group --auto-scaling-group-name a --min-size 0',
+    'aws ecs update-service --service s --force-new-deployment', 'cdk deploy', 'npx cdk deploy --all', 'sam deploy --guided', 'serverless deploy', 'gcloud run deploy api', 'az group delete -n rg']) {
+    assert.match(denied(bash(cmd)), /HARD STOP/, cmd);
+  }
+  for (const cmd of ['aws cloudformation validate-template --template-body file://t.yaml', 'aws cloudformation describe-stacks', 'cdk synth', 'cdk diff', 'sam build', 'aws autoscaling describe-auto-scaling-groups']) {
+    assert.strictEqual(bash(cmd), null, cmd);
+  }
+});
+
 // ---------------------------------------------------------- the shell gates
 test('shell routes around the gate are caught; hard stops are refused', () => {
   assert.match(denied(bash('git commit --no-verify -m wip')), /skip-hooks/);

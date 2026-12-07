@@ -249,7 +249,9 @@ const SEED = new RegExp(String.raw`(?<![A-Za-z])(?:seeds?|SEEDS?)(?:_everything|
 const ASSERT = /(?<![.\w])assert\w*/g;
 // A knob and the number bound to it: timeout=5, TIMEOUT_MS = 50, "retries": 3, sleep(2), --tolerance 1e-3.
 // setTimeout(fn, 1000) and "timeout": "Timed out after 30 s" bind nothing.
-const KNOB_KEYS = ['threshold', 'tolerance', 'tol', 'atol', 'rtol', 'eps', 'epsilon', 'retry', 'retries', 'timeout', 'sleep', 'approx', 'places', 'cutoff'].map(part).join('|')
+const KNOB_KEYS = ['threshold', 'tolerance', 'tol', 'atol', 'rtol', 'eps', 'epsilon', 'retry', 'retries', 'timeout', 'sleep', 'approx', 'places', 'cutoff', 'grace'].map(part).join('|')
+  // Operational checks: load balancer and ASG health checks, Kubernetes probes, container HEALTHCHECK.
+  + String.raw`|(?<![A-Za-z])[Hh]ealth_?[Cc]heck|HEALTH_?CHECK|initialDelaySeconds|periodSeconds|start[-_]?period|startPeriod`
   + String.raw`|fail_under|min_coverage|toBeCloseTo|(?<![A-Za-z])(?:min_|MIN_)(?:score|SCORE|acc\w*|ACC\w*|f1|F1|precision|PRECISION|recall|RECALL|auc|AUC|pass\w*|PASS\w*)`;
 const KNOB = new RegExp(String.raw`(${KNOB_KEYS})\w*["']?(?:\s*:\s*[A-Za-z_][\w.\[\]| ]{0,40}?)?\s*(?:=>|[=:(\s])\s*["']?(${NUM}[a-zA-Z%]*)`, 'g');
 
@@ -557,7 +559,9 @@ const MERGE_FORCE = [
   V(GIT + String.raw`(merge|pull|rebase|cherry-pick|revert)\s(.*\s)?(-X\s*|--strategy-option[=\s]\s*)(ours|theirs)\b`),
   V(GIT + String.raw`(merge|pull)\s(.*\s)?(-s\s*|--strategy[=\s]\s*)ours\b`),
 ];
-const INFRA = V(`(terraform${OPTS}` + String.raw`\s+(apply|destroy)|kubectl` + OPTS + String.raw`\s+(delete|apply|replace|scale|drain)|helm` + OPTS + String.raw`\s+(install|upgrade|uninstall|rollback)|pulumi` + OPTS + String.raw`\s+(up|destroy))\b`);
+const INFRA = V(`(terraform${OPTS}` + String.raw`\s+(apply|destroy)|kubectl` + OPTS + String.raw`\s+(delete|apply|replace|scale|drain)|helm` + OPTS + String.raw`\s+(install|upgrade|uninstall|rollback)|pulumi` + OPTS + String.raw`\s+(up|destroy)`
+  + String.raw`|aws` + OPTS + String.raw`\s+(cloudformation\s+(deploy|create-stack|update-stack|delete-stack|execute-change-set)|autoscaling\s+(update-auto-scaling-group|set-desired-capacity|delete-auto-scaling-group|terminate-instance-in-auto-scaling-group)|ecs\s+(update-service|delete-service)|lambda\s+(update-function-code|update-function-configuration|delete-function))`
+  + String.raw`|(cdk|sam|serverless|sls)` + OPTS + String.raw`\s+(deploy|destroy|remove)|gcloud\b.*\s(deploy|delete)|az\s+(deployment\s+\w+\s+create|\w+\s+delete))\b`);
 const MUTATE = V(String.raw`(rm|ri|del|rd|rmdir|truncate|tee|sed|perl|` + GIT + String.raw`rm|Remove-Item|Set-Content|Add-Content|Clear-Content|Out-File)(\s|$)`, 'i');
 const STREAM_EDIT = V(String.raw`(sed|perl)(\s|$)`);
 const WRITES = V(String.raw`(tee|Set-Content|Add-Content|Out-File)(\s|$)`, 'i');
