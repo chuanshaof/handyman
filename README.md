@@ -148,7 +148,8 @@ configs are included. A change another session made is logged as `not mine`.
   under `## Authorized`: force-push, `reset --hard`, `git clean -f`, discarding all
   changes, discarding changes that were uncommitted before the run, `git stash drop`,
   deleting branches, broad `rm -rf`, publishing, forced merges, `gh release create`,
-  `terraform apply`, `kubectl delete` and similar. Dry runs pass.
+  `terraform apply`, `kubectl delete`, cloud deploys (`aws cloudformation deploy`,
+  `cdk deploy`, `gcloud run deploy`) and similar. Dry runs and read-only commands pass.
 - `ScheduleWakeup` is denied: the session is woken when a subagent or background command
   finishes, and a timer left behind would fire after the run is over. A self-paced `/loop`
   in the same session therefore ends while a run is armed.
