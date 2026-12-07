@@ -29,8 +29,8 @@ Change nothing yet.
    - The source the task relies on is vague, silent or contradicts itself on something that
      changes the work (two rules that conflict, a rule with two readings, a term nobody
      defined): that is a question.
-   - The task has no checkable outcome, or is unbounded ("give me a million dollar idea",
-     "make it better"): do not start a run on a guess. Ask what done looks like, what is in
+   - The task has no checkable outcome, or is unbounded ("improve performance",
+     "clean this up"): do not start a run on a guess. Ask what done looks like, what is in
      scope and what the limits are.
    - Something in the repo's setup would stall or slow an unattended run, such as commit
      hooks that run tests or prompts that wait for input: that is a question, unless a

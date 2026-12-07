@@ -43,7 +43,7 @@ Two things are deliberately left to the agent:
 
 - **Questions.** They come first. Before any work the agent reads what the task points at
   and asks everything it needs in one go: where your rules are vague or contradict each
-  other, where the task has no checkable outcome ("give me a million dollar idea"), or
+  other, where the task has no checkable outcome ("improve performance"), or
   where it can already see a step that needs your go-ahead. A clearly stated task gets no
   questions. After that it is told not to ask about what it is confident of. Nothing stops
   a later question, but it is kept for surprises, and goes through the question dialog: the
