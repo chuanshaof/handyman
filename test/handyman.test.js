@@ -630,7 +630,7 @@ test('kill switch: /handyman-stop disarms without the model', () => {
 
 test('compaction and resume re-inject the run; /clear releases it under either session id', () => {
   writeRun();
-  assert.match(context(hook('SessionStart', { source: 'compact' })), /HANDYMAN RUN IN PROGRESS/);
+  assert.match(context(hook('SessionStart', { source: 'compact' })), /HANDYMAN RUN IN PROGRESS.*Start commit: [0-9a-f]{40}\./, 'the start commit survives compaction');
   assert.match(context(hook('SessionStart', { source: 'resume' })), /fix-add\.md/);
   assert.match(hook('SessionStart', { source: 'clear' }).systemMessage, /released the run/);
   assert.match(fs.readFileSync(RUN, 'utf8'), /^status: stopped$/m);

@@ -684,7 +684,7 @@ Next: re-read the run file, take the first unchecked "Done when" item and work i
 - Waiting on a background job? Set \`status: waiting\`; you are woken when it finishes.
 - The user told you to stop? Set \`status: stopped\`.`;
 
-const digest = (runRel, status) => `HANDYMAN RUN IN PROGRESS: ${runRel} (status: ${status}). The user is away and you hold their authority for this task.
+const digest = (runRel, status, sha) => `HANDYMAN RUN IN PROGRESS: ${runRel} (status: ${status}). The user is away and you hold their authority for this task.${sha ? ` Start commit: ${sha}.` : ''}
 Re-read the run file now: it is your memory. Then continue with the first unchecked "Done when" item. Do not create a second run file.
 Rules of the run: decide what you are confident of, log it, proceed (you may ask the user when you choose to) | changes to tests, checks, thresholds or seeds need the gravity check and an entry under "## Yardstick changes" first | hard-stop actions (force-push, publish, deploy, destructive deletes) are parked for the user, not done; a clean merge is fine | verify before ticking a box | finish with "## Report", then \`status: done\` or \`status: blocked\` | the user says stop: \`status: stopped\`.`;
 
@@ -998,7 +998,7 @@ function onSessionStart(input) {
     clearRun(sid, reg);
     return emit({ systemMessage: `handyman: /clear released the run: ${runRel} is now status: stopped (resume with /handyman resume ${runRel})` });
   }
-  emit({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: digest(runRel, run.status) } });
+  emit({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: digest(runRel, run.status, reg.baseSha) } });
 }
 
 function onSessionEnd(input) {
