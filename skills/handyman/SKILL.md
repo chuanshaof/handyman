@@ -202,6 +202,36 @@ suppressions and skips, and changed seeds, thresholds, tolerances, timeouts or r
   of an older version. When the run ends, the hook judges the net change to every file since
   the run started, whatever made it.
 
+### Make it work, not look like it works
+
+The hook reads patterns; these tricks have none, so they rest on you. Each one makes a check
+pass while the thing it checks stays broken. Never:
+
+- Special-case the inputs a test uses, or hard-code the output it expects.
+- Make code behave differently under test: checking `CI`, `NODE_ENV=test`, `'pytest' in
+  sys.modules`, a test-only flag or a mock's presence.
+- Mock, stub or fake the code under test, or mock so much that the test exercises nothing.
+- Replace a failing test with a new, weaker one: no assertion, `assert True`, asserting what
+  the code does now instead of what it should do, or checking only that nothing raised.
+- Accept regenerated snapshots, goldens or recordings (`jest -u`, `--snapshot-update`,
+  `--force-regen`, re-recorded cassettes) without reading every changed line and confirming
+  each change is intended.
+- Delete, disable or narrow the feature or code path the check exercises, or loosen input
+  validation so the bad case no longer reaches it.
+- Swallow the error the check reports: a broad catch that returns a default, `|| true`,
+  `set +e`, a fallback that hides the failure.
+- Silence the type checker or linter with `any`, casts, `!` non-null assertions or
+  `unknown as` instead of fixing the type.
+- Rerun a flaky check until it goes green and call it passing. Flakiness is a bug: find its
+  cause, or report it as flaky.
+- Run a subset (`-k`, `--lf`, a single file, a filtered matrix) and report it as the suite.
+- Pin, downgrade or patch a dependency only to dodge a failure you do not understand.
+- Edit generated output instead of its source, or commit build artifacts to pass a check.
+- Add tests for trivial code only to lift a coverage number.
+
+When the honest fix is out of reach, do not reach for one of these. Leave the check failing,
+say why in the Log, and park it or report the run as `blocked`.
+
 ## 3. Work the loop
 
 Repeat until every Done-when box is ticked:

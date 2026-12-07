@@ -212,10 +212,13 @@ test/handyman.test.js             node test/handyman.test.js
 - Patterns decide what counts. Paths decide what is a test or check file (`tests/`,
   `*.test.ts`, `test_*.py`, `.github/workflows/`, lint and test configs); unusual layouts
   need a line added to `TEST_AREA`, `TEST_FILE` or `CHECK_CONFIG` in `hooks/handyman.js`.
-  Keywords decide what is a knob (`timeout`, `retries`, `threshold`, `tolerance`, `sleep`
-  and the like, with the number on the same line). Not recognised: `eps`, `abs=`, `rel=`, a
+  Keywords decide what is a knob (`timeout`, `retries`, `threshold`, `tolerance`, `eps`,
+  `sleep` and the like, with the number on the same line). Rust unit tests are found below
+  `#[cfg(test)]` in the source file. Not recognised: `abs=` or `rel=` outside an assert, a
   value bound on another line, an early `return` added to a test, mocking the thing under
-  test. Those rest on the doctrine and the skeptic.
+  test, special-casing test inputs, code that detects it is under test, a weaker replacement
+  test. Those rest on the doctrine (the skill's "Make it work, not look like it works" list)
+  and the skeptic.
 - The gates lean towards asking. In code that existed before the run, any changed timeout,
   sleep or retry count, any broad empty handler and any change to an original test line
   (an import rename included) needs an entry, if only a `false positive` one.

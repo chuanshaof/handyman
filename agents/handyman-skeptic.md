@@ -28,7 +28,10 @@ Work in this order:
    the check several times or with several seeds and report the spread.
 5. **Check for laundering.** Is the change bigger than the claim needs? Does it delete
    coverage, widen a tolerance beyond the measured error, skip instead of fix, or mock the
-   thing under test?
+   thing under test? Look past the diff at the code it lets through: special-cased test
+   inputs, hard-coded expected outputs, behaviour that changes under test (`CI`,
+   `NODE_ENV`, `sys.modules`), a weaker replacement test, regenerated snapshots nobody read,
+   a broad catch that returns a default, or a feature narrowed so the case no longer runs.
 
 Do not edit any file. Do not fix anything. Do not soften the verdict to be agreeable.
 
