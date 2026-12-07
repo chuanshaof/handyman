@@ -32,6 +32,20 @@ Change nothing yet.
    - The task has no checkable outcome, or is unbounded ("give me a million dollar idea",
      "make it better"): do not start a run on a guess. Ask what done looks like, what is in
      scope and what the limits are.
+   - The task involves commits and the repo has commit hooks (`.husky/`,
+     `.pre-commit-config.yaml`, `lefthook.yml`, `.git/hooks/` without `.sample`, or a
+     `core.hooksPath`): read them. A `pre-commit` hook that runs tests or a build is a
+     question: may you skip hooks on each commit and run them once at the end instead? A
+     `post-commit` hook that is slow cannot be skipped: say so in the same question. A hook
+     that waits for input would hang the run: ask how to handle it. `commit-msg` rules are not
+     a question: follow them. No hooks, or only formatters and linters: do not ask. A
+     standing answer already given (in CLAUDE.md, CLAUDE.local.md, or earlier in this
+     conversation) counts: do not ask again, quote it under Authorized with where it came from.
+     When you ask, offer these options: "No, run hooks on every commit"; "Skip, this session";
+     "Skip, always in this repo, for me" (add the line below to `CLAUDE.local.md`, and to
+     `.git/info/exclude` unless git already ignores that file); "Skip, always in this repo,
+     for the team" (add the line to `CLAUDE.md` and commit it on its own). The line:
+     `handyman: skip-hooks allowed. Skip commit hooks per commit and run them once at the end.`
    - You can already see a hard stop coming (a push, a publish, a deletion, a merge that is
      not clean): ask for the go-ahead now, not at the end.
 3. **Ask once, all together**, before any work: one AskUserQuestion call (up to four
@@ -136,8 +150,11 @@ change always gets its own commit, so the user can revert it alone. Do not commi
 progress, failed attempts or the run file. Commit only this run's changes: never sweep in
 files that were dirty before the run started or that someone else changed. Follow the
 user's and the repo's commit rules (CLAUDE.md, message conventions, hooks) and never skip
-hooks. New commits on the current branch only: amending, rebasing or squashing rewrites
-history and is a hard stop. Push only if the task says so.
+hooks, unless the user allowed it in the brief (`skip-hooks` under `## Authorized`). Then
+add a Done-when item for it: the skipped hooks, run once over all of this run's changes
+(for the pre-commit framework: `pre-commit run --from-ref <start commit> --to-ref HEAD`),
+pass; fix what they flag in new commits. New commits on the current branch only: amending,
+rebasing or squashing rewrites history and is a hard stop. Push only if the task says so.
 The user's absence is not permission for anything they would not approve face to face; it
 only means you make the calls they would wave through.
 

@@ -30,7 +30,8 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
              rules, a task with no checkable outcome. Later only for surprises.
   Allowed    merging when the merge is clean
   Commits    one per verified matter, yardstick changes on their own; no amend,
-             no rebase, no push unless the task says so
+             no rebase, no push unless the task says so; slow commit hooks: asks
+             in the brief to skip them per commit and run them once at the end
 
   Hooks      Stop          turn cannot end while the run is active; "done" and "blocked"
                            are audited against the commit the run started from
