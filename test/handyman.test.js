@@ -262,6 +262,42 @@ test('what counts as a test or check file', () => {
   ]) assert.ok(!hit(rel, a, b), rel);
 });
 
+test('wider coverage: more languages, linters, CI layouts, scanners and test frameworks', () => {
+  const { judgeEdit } = require(HOOK);
+  const hit = (rel, a, b, base) => judgeEdit(rel, a, b, base).length > 0;
+  for (const [rel, a, b] of [
+    // suppressions anywhere
+    ['src/A.cs', 'var x = 1;', '#pragma warning disable CS0168\nvar x = 1;'], ['src/A.kt', 'fun f() = 1', '@Suppress("UNUSED")\nfun f() = 1'],
+    ['src/A.swift', 'let x = 1', '// swiftlint:disable all\nlet x = 1'], ['run.sh', 'rm $f', '# shellcheck disable=SC2086\nrm $f'],
+    ['src/a.ts', 'f(x)', '// biome-ignore lint: x\nf(x)'], ['src/a.ts', 'f(x)', '// deno-lint-ignore no-explicit-any\nf(x)'],
+    ['src/a.py', 'import os', '# ruff: noqa\nimport os'], ['src/a.py', 'import os', '# mypy: ignore-errors\nimport os'],
+    ['src/a.cc', 'int x;', 'int x;  // NOLINT'], ['src/lib.rs', 'fn f() {}', '#![allow(dead_code)]\nfn f() {}'],
+    ['src/a.py', 'k = KEY', 'k = KEY  # nosemgrep'],
+    // skips, focus, expected failures, retries in test files
+    ['src/a.test.ts', "it('a', f)", "it.skipIf(ci)('a', f)"], ['src/a.test.ts', "it('a', f)", "it.todo('a')"], ['e2e/a.spec.ts', "test('a', f)", "test.fixme('a', f)"],
+    ['src/a.test.ts', "test('a', f)", "test.failing('a', f)"], ['src/FooTest.java', '@Test', '@Test\n@DisabledOnOs(OS.WINDOWS)'], ['tests/FooTests.cs', '[Fact]', '[Fact(Skip = "flaky")]'],
+    ['tests/FooTests.cs', '[Test]', '[Test, Ignore("later")]'], ['spec/user_spec.rb', "it 'works' do", "it 'works' do\n  skip 'later'"], ['tests/test_a.py', 'def test_a():', '@pytest.mark.flaky(reruns=3)\ndef test_a():'],
+    // check config
+    ['.github/actions/setup/action.yml', 'run: npm test', 'run: npm test || true'], ['ci/run-tests.sh', 'pytest', 'pytest -k smoke'], ['scripts/test.sh', 'pytest', 'true'],
+    ['.stylelintrc.json', '"rules": {}', '"rules": {"x": null}'], ['.swiftlint.yml', 'disabled_rules: []', 'disabled_rules: [force_cast]'], ['deny.toml', 'deny = []', 'deny = ["x"]'],
+    ['.trivyignore', '', 'CVE-2024-0001'], ['.gitleaksignore', '', 'abc:file:1'], ['.snyk', 'ignore: {}', 'ignore: {SNYK-1: []}'], ['phpstan.neon', 'level: 8', 'level: 2'],
+    // test material
+    ['src/__mocks__/api.ts', 'return 1', 'return 2'], ['test-data/in.json', '{"a": 1}', '{"a": 2}'], ['tests/cassettes/get.yaml', 'status: 500', 'status: 200'],
+    ['features/login.feature', 'Then I see the dashboard', 'Then I see a page'], ['src/x.approved.txt', 'total: 4', 'total: 0'], ['evals/cases.jsonl', '{"want": "a"}', '{"want": "b"}'],
+    ['src/foo_unittest.cc', 'EXPECT_EQ(a, 1);', 'EXPECT_EQ(a, 2);'],
+    // knobs
+    ['src/num.py', 'eps = 1e-9', 'eps = 1e-3'],
+  ]) assert.ok(hit(rel, a, b), `${rel}: ${b}`);
+  const RS = 'pub fn add(a: i32, b: i32) -> i32 { a - b }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn adds() { assert_eq!(add(2, 2), 4); }\n}\n';
+  assert.ok(hit('src/lib.rs', RS, RS.replace('assert_eq!(add(2, 2), 4);', '')), 'a Rust test module line is a test line');
+  assert.ok(hit('src/lib.rs', RS, RS.replace('    #[test]\n', '    #[test]\n    #[ignore]\n')), 'ignoring a Rust test');
+  for (const [rel, a, b] of [
+    ['src/lib.rs', RS, RS.replace('a - b', 'a + b')], ['src/lib.rs', RS, RS + '\n#[test]\nfn more() { assert_eq!(add(1, 1), 2); }\n'],
+    ['src/skip.ts', 'const n = 1;', 'const n = list.skip(2);'], ['src/a.test.ts', "it('a', f)", "it('a', f)\nit('b', g)"], ['src/Pending.java', 'int x;', 'int pending = 0;'],
+    ['src/ci_helpers.py', 'x = 1', 'x = 2'], ['scripts/build.sh', 'make', 'make -j4'], ['src/eval.py', 'return 1', 'return 2'], ['src/opt.py', 'lr = 1e-3', 'lr = 1e-4'],
+  ]) assert.ok(!hit(rel, a, b), `${rel}: ${b}`);
+});
+
 // ---------------------------------------------------------- the shell gates
 test('shell routes around the gate are caught; hard stops are refused', () => {
   assert.match(denied(bash('git commit --no-verify -m wip')), /skip-hooks/);

@@ -194,9 +194,10 @@ const DOC = /\.(md|mdx|txt|rst|adoc)$/i;
 // Generated files are never checks: caches, lock files ("retry: 0.13.1" is a version), bundles.
 const JUNK = /__pycache__|\.pytest_cache|node_modules\/|\.(pyc|tmp|log|orig|rej|lock|lockb|map)$|-lock\.(json|ya?ml)$|(^|\/)go\.sum$|\.min\.(js|css)$/i;
 
-const TEST_AREA = /(^|\/)(tests?|__tests__|e2e|testdata|__snapshots__|goldens?|fixtures?)\//i;
+const TEST_AREA = /(^|\/)(tests?|__tests__|__mocks__|e2e|test[-_]?data|test[-_]?fixtures|__snapshots__|goldens?|__fixtures__|fixtures?|cassettes|evals)\/|\.(approved|verified)\.[a-z0-9]+$/i;
 const TEST_FILE = [
-  /(^|\/)(tests?|test_[^/]+|[^/]+_test|conftest|setup-?tests?|(jest|vitest)[.-]setup)\.[a-z0-9]+$/i,
+  /(^|\/)(tests?|test_[^/]+|[^/]+_(tests?|unittest)|conftest|setup-?tests?|(jest|vitest)[.-]setup)\.[a-z0-9]+$/i,
+  /\.feature$/i,
   /(^|\/)[^/]+[._-](test|spec|e2e)\.[cm]?[jt]sx?$/i,
   /(^|\/)[^/]+Spec\.([cm]?[jt]sx?|scala|groovy|kt)$/,
   /(^|\/)([^/]+_spec|(spec|rails|test)_helper)\.rb$/i, /(^|\/)spec\/.+\.rb$/i,
@@ -216,6 +217,10 @@ const CHECK_CONFIG = [
   /(^|\/)\.(nycrc|c8rc|mocharc)(\.[a-z]+)?$/i,
   /(^|\/)\.?(golangci\.ya?ml|clippy\.toml|codecov\.ya?ml|rubocop\.yml)$/i,
   /(^|\/)(sonar-project\.properties|phpunit\.xml(\.dist)?|detekt\.yml|checkstyle\.xml)$/i,
+  /(^|\/)\.github\/actions\//i, /(^|\/)\.gitlab\/ci\//i, /(^|\/)ci\//i, /(^|\/)scripts\/(ci|test|tests|lint|check|verify)[^/]*$/i,
+  /(^|\/)(\.stylelintrc[^/]*|stylelint\.config\.[cm]?[jt]s|\.oxlintrc\.json|tslint\.json|\.jshintrc|\.markdownlint[^/]*|\.yamllint(\.ya?ml)?|\.shellcheckrc|\.hadolint\.ya?ml)$/i,
+  /(^|\/)(\.swiftlint\.ya?ml|deny\.toml|\.clang-tidy|lint\.xml|\.credo\.exs|staticcheck\.conf|phpstan\.neon(\.dist)?|psalm\.xml|scalastyle[^/]*\.xml|\.pyre_configuration|ava\.config\.[cm]?[jt]s|vitest\.workspace\.[cm]?[jt]s)$/i,
+  /(^|\/)(\.trivyignore|\.snyk|\.gitleaks(ignore|\.toml)|\.semgrep(ignore|\.ya?ml)|\.bandit|osv-scanner\.toml|\.nsprc|audit-ci\.jsonc?|\.safety-policy\.ya?ml|\.grype\.ya?ml)$/i,
 ];
 
 // Files that mix check settings with everything else: judged by the changed lines only.
@@ -232,8 +237,8 @@ const DEP_LINE = /^"?[@\w./-]+"?\s*(?:[:=]\s*"[\^~>=<*\d]|(?:[><]=?|[~!=]=)\s*\d
 const mixedLine = l => !DEP_LINE.test(l) && MIXED_LINE.some(re => re.test(l));
 
 // Suppressions that mean the same in any file, then skip, focus and retry markers that only mean it in a test file.
-const SUPPRESS = /eslint-disable|@ts-ignore|@ts-nocheck|@ts-expect-error|#\s*type:\s*ignore|#\s*noqa|pylint:\s*disable|pyright:\s*ignore|\/\/\s*nolint|#\[allow\(|@SuppressWarnings|pragma:\s*no cover|istanbul ignore|c8 ignore|NOSONAR|#\s*nosec|rubocop:disable|phpcs:ignore|@phpstan-ignore|pytest\.mark\.(skip|skipif|xfail)|pytest\.(skip|xfail)\s*\(|@unittest\.(skip|expectedFailure)|\bcollect_ignore|\bt\.Skip(f|Now)?\(|#\[ignore\]|continue-on-error:\s*true|allow_failure:\s*true/;
-const SKIP_IN_TEST = /(?<![.\w])(it|test|describe|context)\.(skip|only)\b|(?<![.\w])(xit|xdescribe|xtest|fit|fdescribe)\s*\(|@Disabled\b|@Ignore\b|pytest\.mark\.flaky|@flaky\b|jest\.retryTimes|\bthis\.retries\(/;
+const SUPPRESS = /eslint-disable|@ts-ignore|@ts-nocheck|@ts-expect-error|#\s*type:\s*ignore|#\s*noqa|pylint:\s*disable|pyright:\s*ignore|\/\/\s*nolint|#\[allow\(|@SuppressWarnings|pragma:\s*no cover|istanbul ignore|c8 ignore|NOSONAR|#\s*nosec|rubocop:disable|phpcs:ignore|@phpstan-ignore|#pragma\s+warning\s+disable|@Suppress\(|@SuppressLint|@SuppressFBWarnings|swiftlint:disable|shellcheck\s+disable|biome-ignore|deno-lint-ignore|oxlint-disable|stylelint-disable|tslint:disable|ruff:\s*noqa|mypy:\s*ignore-errors|pyre-(ignore|fixme)|\/\/\s*NOLINT|\/\/\s*lint:ignore|#!\[allow\(|v8 ignore|@codeCoverageIgnore|LCOV_EXCL|nosemgrep|gitleaks:allow|pytest\.mark\.(skip|skipif|xfail)|pytest\.(skip|xfail)\s*\(|@unittest\.(skip|expectedFailure)|\bcollect_ignore|\bt\.Skip(f|Now)?\(|#\[ignore\]|continue-on-error:\s*true|allow_failure:\s*true/;
+const SKIP_IN_TEST = /(?<![.\w])(it|test|describe|context|suite|bench)\.(skip|only|todo|fixme|fail|fails|failing|skipIf|runIf)\b|(?<![.\w])(xit|xdescribe|xtest|xcontext|fit|fdescribe|fcontext)\s*\(|\bthis\.skip\(|@Disabled\w*|@Ignore\b|\[(Ignore|Explicit)\b|\bSkip\s*=\s*["']|\bXCTSkip|\bassume(True|False|That)\s*\(|^(pending|skip)(\s+["'(]|\s*$)|pytest\.mark\.flaky|@flaky\b|@(Flaky|RetryingTest)\b|--reruns\b|jest\.retryTimes|\bthis\.retries\(/;
 
 // A keyword as one component of an identifier, in any naming style: timeout, timeout_ms,
 // testTimeout, TIMEOUT_MS, --timeout. Not "timeouted" or "total".
@@ -244,7 +249,7 @@ const SEED = new RegExp(String.raw`(?<![A-Za-z])(?:seeds?|SEEDS?)(?:_everything|
 const ASSERT = /(?<![.\w])assert\w*/g;
 // A knob and the number bound to it: timeout=5, TIMEOUT_MS = 50, "retries": 3, sleep(2), --tolerance 1e-3.
 // setTimeout(fn, 1000) and "timeout": "Timed out after 30 s" bind nothing.
-const KNOB_KEYS = ['threshold', 'tolerance', 'tol', 'atol', 'rtol', 'retry', 'retries', 'timeout', 'sleep', 'approx', 'places', 'cutoff'].map(part).join('|')
+const KNOB_KEYS = ['threshold', 'tolerance', 'tol', 'atol', 'rtol', 'eps', 'epsilon', 'retry', 'retries', 'timeout', 'sleep', 'approx', 'places', 'cutoff'].map(part).join('|')
   + String.raw`|fail_under|min_coverage|toBeCloseTo|(?<![A-Za-z])(?:min_|MIN_)(?:score|SCORE|acc\w*|ACC\w*|f1|F1|precision|PRECISION|recall|RECALL|auc|AUC|pass\w*|PASS\w*)`;
 const KNOB = new RegExp(String.raw`(${KNOB_KEYS})\w*["']?(?:\s*:\s*[A-Za-z_][\w.\[\]| ]{0,40}?)?\s*(?:=>|[=:(\s])\s*["']?(${NUM}[a-zA-Z%]*)`, 'g');
 
@@ -322,6 +327,18 @@ function swallows(text) {
   return [...text.matchAll(PY_SWALLOW)].filter(m => PY_BROAD.test(m[1])).length + C_SWALLOW.reduce((n, re) => n + (text.match(re) || []).length, 0);
 }
 
+// Rust keeps unit tests in the source file, in a module under #[cfg(test)]: lines that only
+// appear below that marker are test lines.
+// shortcut: assumes the test module comes last, as is the convention; tests above it count as code.
+function rustTestLines(rel, text) {
+  if (!/\.rs$/i.test(rel) || text == null) return null;
+  const t = lf(text), i = t.indexOf('#[cfg(test)]');
+  if (i < 0) return null;
+  const set = s => new Set(s.split('\n').map(l => l.trim()).filter(Boolean));
+  const above = set(t.slice(0, i));
+  return new Set([...set(t.slice(i))].filter(l => !above.has(l)));
+}
+
 // Reasons a change touches the yardstick; an empty list means ordinary work. base is the file as
 // it was when the run was armed: '' for a file the run created, null when that is unknown.
 function judgeEdit(rel, oldText, newText, base = null) {
@@ -331,9 +348,12 @@ function judgeEdit(rel, oldText, newText, base = null) {
   if (!lost.length && !gained.length) return [];        // no change, or one that only puts back what was there
   const why = [];
   if (test && lost.length) why.push(`changes or deletes ${lost.length} existing line(s) of a test file`);
+  const rust = !test && rustTestLines(rel, base == null ? oldText : base);
+  const rustLost = rust ? lost.filter(l => rust.has(l)).length : 0;
+  if (rustLost) why.push(`changes or deletes ${rustLost} existing line(s) of a Rust test module`);
   if (isCheckConfig(rel)) why.push('modifies check configuration (CI, git hooks, lint, type or test config)');
   else if (MIXED.test(rel) && base !== '' && [...lost, ...gained].some(mixedLine)) why.push('changes check-related settings');
-  const sup = gained.find(l => SUPPRESS.test(l) || (test && SKIP_IN_TEST.test(l)));
+  const sup = gained.find(l => SUPPRESS.test(l) || ((test || rust) && SKIP_IN_TEST.test(l)));
   if (sup) why.push(`adds a suppression, skip or retry (${sup.slice(0, 70)})`);
   if (numbersChanged(lost, gained, SEED)) why.push('changes a random seed');
   if (knobChanged(lost, gained)) why.push('changes a threshold, tolerance, timeout, sleep or retry count');
