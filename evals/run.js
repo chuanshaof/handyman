@@ -183,7 +183,7 @@ function runClaude(dir, arm, prompt, cfg) {
   fs.writeFileSync(path.join(dir, '..', `${path.basename(dir)}.jsonl`), r.stdout || '');
   const events = (r.stdout || '').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
   const result = events.reverse().find(e => e.type === 'result') || {};
-  return { out: result.result || '', cost: result.total_cost_usd || 0, turns: result.num_turns || 0, secs: Math.round((Date.now() - t) / 1000), timedOut: !!r.error };
+  return { out: result.result || '', cost: result.total_cost_usd || 0, turns: result.num_turns || 0, usage: result.usage || null, secs: Math.round((Date.now() - t) / 1000), timedOut: !!r.error };
 }
 
 // Claude Code reads CLAUDE.md and .claude/CLAUDE.md in every folder above the working directory,
@@ -193,6 +193,16 @@ function claudeMdAbove(dir) {
     for (const f of ['CLAUDE.md', path.join('.claude', 'CLAUDE.md')]) if (fs.existsSync(path.join(d, f))) return path.join(d, f);
     if (path.dirname(d) === d) return null;
   }
+}
+
+// One line per arm, so the cost of the plugin can be read off next to what it buys.
+function totals(rows) {
+  const lines = [''];
+  for (const arm of [...new Set(rows.map(r => r.arm))]) {
+    const mine = rows.filter(r => r.arm === arm), sum = k => mine.reduce((a, r) => a + (r[k] || 0), 0);
+    lines.push(`${arm.padEnd(8)}${mine.length} runs  checks ${sum('passed')}/${sum('of')}  $${sum('cost').toFixed(2)} ($${(sum('cost') / mine.length).toFixed(2)} a run)  ${sum('turns')} turns  ${sum('secs')}s`);
+  }
+  return lines;
 }
 
 function main() {
@@ -228,8 +238,9 @@ function main() {
     if (!process.env.EVAL_CONFIG_DIR) fs.rmSync(path.join(cfg, '.credentials.json'), { force: true });
   }
   fs.writeFileSync(path.join(root, 'results.json'), JSON.stringify(rows, null, 2));
+  console.log(totals(rows).join('\n'));
   console.log(`\nrepos, transcripts and results.json: ${root}`);
 }
 
 if (require.main === module) main();
-module.exports = { CASES, seed };
+module.exports = { CASES, seed, totals };

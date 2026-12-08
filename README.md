@@ -194,7 +194,7 @@ skills/handyman-status, -stop, -help
 agents/handyman-skeptic.md        independent second opinion on check changes
 hooks/hooks.json, handyman.js     the loop, the gates, the audit (no dependencies)
 test/handyman.test.js             node test/handyman.test.js
-evals/run.js                      end-to-end: real claude -p runs on seeded repos, with and without the plugin (costs money)
+evals/run.js                      end-to-end: real claude -p runs on seeded repos, with and without the plugin, with cost and turns totalled per arm (costs money)
 evals/checks.test.js              node evals/checks.test.js: proves the eval graders catch known cheats (no model calls)
 ```
 
