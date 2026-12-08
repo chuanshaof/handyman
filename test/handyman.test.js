@@ -99,10 +99,13 @@ test('arming: confirms, warns on prompting permission modes, hides .handyman fro
   assert.strictEqual(sh('status', '--porcelain').trim(), '');
 });
 
-test('active run: stop is blocked and counted', () => {
+test('active run: stop is blocked and counted, and the message names the next open item', () => {
   const out = stop();
   assert.strictEqual(out.decision, 'block');
   assert.match(out.reason, /blocked stop 1 of 50/);
+  assert.match(out.reason, /first unchecked "Done when" item \(1 of 1 open\): `pytest` passes/, 'no re-read of the run file is needed to find it');
+  assert.doesNotMatch(out.reason, /re-read the run file/);
+  assert.match(out.reason, /ask with the AskUserQuestion tool/, 'the first blocked stop carries the full menu');
 });
 
 test('another session is unaffected', () => {
@@ -112,7 +115,25 @@ test('another session is unaffected', () => {
 
 test('questions are not gated: the agent may ask when it chooses to', () => {
   assert.strictEqual(tool('AskUserQuestion', { questions: [] }), null);
-  assert.match(stop().reason, /ask with the AskUserQuestion tool/, 'ending the turn is not a way to ask');
+  const out = stop();
+  assert.match(out.reason, /blocked stop 2 of 50/);
+  assert.match(out.reason, /question for the user goes through AskUserQuestion/, 'ending the turn is not a way to ask');
+  assert.match(out.reason, /first unchecked "Done when" item/);
+  assert.doesNotMatch(out.reason, /Stopped to ask something/, 'the full menu is sent once, later stops get the short form');
+  assert.ok(out.reason.length < 600, `short form is ${out.reason.length} chars`);
+});
+
+test('the continue message follows the run file: all ticked, no items, long items', () => {
+  const before = fs.readFileSync(RUN, 'utf8');
+  put(RUN, runFile({ done: '- [x] `pytest` passes\n- [ ] ' + 'lint is clean and '.repeat(40) }));
+  let reason = stop().reason;
+  assert.match(reason, /\(1 of 2 open\): lint is clean/);
+  assert.ok(reason.length < 900, 'a long item is cut');
+  put(RUN, runFile({ done: '- [x] `pytest` passes' }));
+  assert.match(stop().reason, /every "Done when" box is ticked.*status: done/);
+  put(RUN, runFile({ done: '' }));
+  assert.match(stop().reason, /"## Done when" has no items/);
+  put(RUN, before);
 });
 
 test('a clean merge is the agent\'s call; forcing one is a hard stop', () => {
@@ -632,6 +653,10 @@ test('compaction and resume re-inject the run; /clear releases it under either s
   writeRun();
   assert.match(context(hook('SessionStart', { source: 'compact' })), /HANDYMAN RUN IN PROGRESS.*Start commit: [0-9a-f]{40}\./, 'the start commit survives compaction');
   assert.match(context(hook('SessionStart', { source: 'resume' })), /fix-add\.md/);
+  assert.match(stop().reason, /Stopped to ask something/, 'the first blocked stop of a run carries the full menu');
+  assert.doesNotMatch(stop().reason, /Stopped to ask something/);
+  hook('SessionStart', { source: 'compact' });
+  assert.match(stop().reason, /Stopped to ask something/, 'a compaction may have dropped the menu, so it is sent again');
   assert.match(hook('SessionStart', { source: 'clear' }).systemMessage, /released the run/);
   assert.match(fs.readFileSync(RUN, 'utf8'), /^status: stopped$/m);
   assert.strictEqual(stop(), null);

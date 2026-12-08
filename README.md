@@ -102,8 +102,8 @@ that session and records the commit the run starts from. It is added to
 `.git/info/exclude`, so it stays out of `git status`.
 
 **The loop (Stop hook).** While the run file says `status: active`, the agent cannot end
-its turn: it is sent back to the first unchecked Done-when item. The loop ends only through
-the file:
+its turn: it is sent back to the first unchecked Done-when item, which the hook names so
+the file need not be re-read. The loop ends only through the file:
 
 | Status | Meaning |
 |---|---|

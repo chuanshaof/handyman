@@ -675,14 +675,28 @@ const WAKE_MSG = `HANDYMAN: no wake-up timers during a run. You are woken automa
 - Waiting on a background command: set \`status: waiting\` and end your turn.
 - Waiting on something the harness cannot see (remote CI, a deploy): start a background command that polls and exits when the state changes, then do the same.`;
 
-const continueMsg = (runRel, n, max) => `HANDYMAN: run still active: ${runRel} (blocked stop ${n} of ${max}).
-You ended your turn, but the run is not over. It ends through the run file, not by going quiet.
-Next: re-read the run file, take the first unchecked "Done when" item and work it.
+// The next open goal goes into the message itself, so the agent need not spend a call (and a
+// second copy of the run file in its context) on re-reading the file to find it.
+function nextGoal(run) {
+  const goals = items(section(run, 'done when')), open = goals.filter(l => !ticked(l));
+  if (!goals.length) return 'Next: "## Done when" has no items. Write each one as a top-level list line, then work the first.';
+  if (!open.length) return 'Next: every "Done when" box is ticked. Re-run each check now, write "## Report", set `status: done`.';
+  const text = body(open[0]).replace(/^\[[^\]]?\]\s*/, '').replace(/\s+/g, ' ').trim();
+  return `Next: work the first unchecked "Done when" item (${open.length} of ${goals.length} open): ${text.length > 300 ? `${text.slice(0, 300)}...` : text}`;
+}
+
+// The full menu is sent once per run (and again after a compaction or resume, which may have
+// dropped it); later blocked stops get one line, because every copy stays in context.
+const continueMsg = (runRel, n, max, next, full) => (full ? `HANDYMAN: run still active: ${runRel} (blocked stop ${n} of ${max}).
+You ended your turn, but the run is not over. It ends through the run file, not by going quiet. Do not stop to report progress mid-run: nobody is reading yet, and you are sent straight back here. Make the next tool call instead.
+${next}
 - Stopped to ask something? Ending your turn does not pause the run. Confident of the answer: take your recommendation, log it, proceed. Only the user can answer: ask with the AskUserQuestion tool (the run waits on it), or put the question under "## Parked" and work on the rest.
 - Finished? Re-run every Done-when check now, tick the boxes, write "## Report", set \`status: done\`.
 - Everything left needs the user? Put each item under "## Parked" (question, your recommendation, exact command), write "## Report", set \`status: blocked\`.
 - Waiting on a background job? Set \`status: waiting\`; you are woken when it finishes.
-- The user told you to stop? Set \`status: stopped\`.`;
+- The user told you to stop? Set \`status: stopped\`.` : `HANDYMAN: run still active: ${runRel} (blocked stop ${n} of ${max}).
+${next}
+The run ends only through the run file: \`status: done\` (with the Report), \`blocked\` (the rest parked for the user), \`waiting\` (a background job) or \`stopped\` (the user said so). A question for the user goes through AskUserQuestion.`);
 
 const digest = (runRel, status, sha) => `HANDYMAN RUN IN PROGRESS: ${runRel} (status: ${status}). The user is away and you hold their authority for this task.${sha ? ` Start commit: ${sha}.` : ''}
 Re-read the run file now: it is your memory. Then continue with the first unchecked "Done when" item. Do not create a second run file.
@@ -945,18 +959,19 @@ function onStop(input) {
   }
 
   reg.stops = (reg.stops || 0) + 1;
-  saveReg(sid, reg);
   if (reg.stops > run.maxStops) {
     setStatus(reg.runFile, 'stopped');   // not "active" (an edit of the file would re-arm it) and not an unaudited "done"
     return release(`handyman: stop budget of ${run.maxStops} spent, loop released while the status was "${run.status}", now stopped: ${runRel} (${tally}, ${audit()})`);
   }
 
+  const goOn = () => { const full = !reg.menuSent; reg.menuSent = true; return continueMsg(runRel, reg.stops, run.maxStops, nextGoal(run), full); };
   let reason;
   if (problems) reason = `HANDYMAN: not ${run.status} yet: ${runRel}\n- ${problems.join('\n- ')}\nFix these, then end your turn again with the full Report as your final message.`;
   else if (run.status === 'waiting') reason = `HANDYMAN: status is waiting but nothing is pending (no running background task or subagent), so nothing would ever wake you. Start the wait properly (a background command that exits when the condition changes) or set status: active and continue: ${runRel}`;
-  else if (run.status === 'active') reason = continueMsg(runRel, reg.stops, run.maxStops);
-  else reason = `HANDYMAN: status "${run.status}" in ${runRel} is not one of ${STATUSES}. Fix the frontmatter.\n${continueMsg(runRel, reg.stops, run.maxStops)}`;
+  else if (run.status === 'active') reason = goOn();
+  else reason = `HANDYMAN: status "${run.status}" in ${runRel} is not one of ${STATUSES}. Fix the frontmatter.\n${goOn()}`;
   if (reg.stops === run.maxStops) reason += '\nLAST CALL: the stop budget is spent. Whatever the state, write "## Report" honestly now and set status: blocked. Your next stop goes through regardless.';
+  saveReg(sid, reg);
   block(reason);
 }
 
@@ -998,6 +1013,7 @@ function onSessionStart(input) {
     clearRun(sid, reg);
     return emit({ systemMessage: `handyman: /clear released the run: ${runRel} is now status: stopped (resume with /handyman resume ${runRel})` });
   }
+  if (reg.menuSent) { reg.menuSent = false; saveReg(sid, reg); }   // the context was rebuilt: the next blocked stop carries the full menu again
   emit({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: digest(runRel, run.status, reg.baseSha) } });
 }
 
