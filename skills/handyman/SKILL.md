@@ -89,7 +89,7 @@ max_stops: 50
 In: <what you may change>. Out: <what you will not touch>.
 
 ## Assumptions
-- <each thing you decided without asking, and the answer you chose; answers the user gave in the brief are marked as theirs>
+- <each thing you decided without asking, and the answer you chose, the costliest to get wrong first; answers the user gave in the brief are marked as theirs>
 
 ## Authorized
 <!-- Irreversible or outward-facing actions the user explicitly allowed. One list item each, starting with the label the hard-stop message names and quoting their words: - `force-push`: "<their words>". Usually empty. -->
@@ -365,7 +365,11 @@ The Report goes in the run file and is also your final message:
 - **Evidence**: the commands you ran and what they showed.
 - **Changed**: the files, one line each.
 - **Commits**: short hash and subject, one line each, or "none".
-- **Calls worth a second look**: judgment calls the user might have made differently.
+- **Assumptions that steered the work**: each thing you decided instead of asking that
+  shaped the result, with what would change if it is wrong, or "none". The user reads these
+  to catch a wrong guess at a glance.
+- **Calls worth a second look**: judgment calls made along the way that the user might have
+  made differently.
 - **Parked**: what needs them, with your recommendation.
 - **Not done**: anything skipped or unverified, stated plainly.
 

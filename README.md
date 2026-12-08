@@ -85,7 +85,9 @@ If you gave a time limit ("spend at most two hours"), the agent records it as
 `budget_minutes` and is told to wrap up once it is spent.
 
 When you come back, read the report in the chat or in `.handyman/<slug>.md`. Yardstick
-changes come first in the report. The one-line tally printed when the loop is released is
+changes come first in the report. It also lists the assumptions that steered the work, each
+with what would change if it is wrong, so a wrong guess costs you a glance and not a round
+of corrections. The one-line tally printed when the loop is released is
 written by the hook, not by the model:
 
 ```

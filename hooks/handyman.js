@@ -900,7 +900,7 @@ function doneGate(sid, reg, run, unlogged) {
   const open = goals.filter(l => !ticked(l));
   if (!goals.length) problems.push('"## Done when" has no items. Write each one as a top-level list line, "- [ ] what done means, and the evidence for it".');
   if (open.length) problems.push(`${open.length} "Done when" item(s) still unchecked, each needs "- [x]" (${open.slice(0, 3).map(itemText).join(' | ')}). Finish them. If they need the user, the status is blocked, not done.`);
-  if (run.report.length < 20) problems.push('"## Report" is empty. Write it as the last section: outcome, evidence, changes, yardstick changes, parked, not done.');
+  if (run.report.length < 20) problems.push('"## Report" is empty. Write it as the last section: outcome, yardstick changes, evidence, changes, assumptions that steered the work, parked, not done.');
 
   const now = goals.map(itemText);
   const moved = (reg.doneWhen || []).filter(goal => !now.some(cur => holds(cur, goal)));
