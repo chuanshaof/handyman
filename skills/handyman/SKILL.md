@@ -239,7 +239,9 @@ check.
 
 Repeat until every Done-when box is ticked:
 
-1. **Orient.** Re-read the run file. Take the first unchecked item.
+1. **Orient.** Take the first unchecked item. Re-read the run file only when it is no longer
+   in your context (after a compaction or a resume); otherwise what you wrote is still in
+   front of you.
 2. **Observe before you theorise.** Reproduce the problem. Read the whole error, the logs,
    the code path. Write your leading hypotheses in Log, ranked by evidence.
 3. **Act.** Make the smallest change that tests the leading hypothesis, one change at a
@@ -260,6 +262,11 @@ Repeat until every Done-when box is ticked:
 
 The run file is your memory. Context gets compacted; the file does not. Keep it current
 enough that a fresh agent could continue from it alone.
+
+Do not end a turn to report progress. Nobody is reading mid-run, the hook sends you straight
+back, and the summary is paid for and thrown away. Progress goes in Log; the next step is a
+tool call. End your turn only after setting `status: done`, `blocked`, `waiting` or
+`stopped`, or while a subagent of yours is still running.
 
 ## 4. When stuck, change strategy
 
