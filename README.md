@@ -45,7 +45,10 @@ Two things are deliberately left to the agent:
   and asks everything it needs in one go: where your rules are vague or contradict each
   other, where the task has no checkable outcome ("improve performance"), or
   where it can already see a step that needs your go-ahead. A clearly stated task gets no
-  questions. After that it is told not to ask about what it is confident of. Nothing stops
+  questions. A question has to pass a test first: the answer is not in the repo, it would
+  change the plan, you can answer it without seeing code, and a wrong guess would be costly.
+  There is one round of at most four, each saying what depends on your answer; everything
+  else is decided and recorded as an assumption. After that it is told not to ask about what it is confident of. Nothing stops
   a later question, but it is kept for surprises, and goes through the question dialog: the
   run waits there for your reply. A question typed as plain text does not pause an active run.
 - **Merges.** A merge is fine when it is clean: no conflicts, checks passing, nothing that

@@ -23,7 +23,19 @@ Change nothing yet.
 
 1. **Read what the task points at**: the files, docs, rules, errors or tickets it names, and
    enough of the project to know what "done" would look like. Read only.
-2. **Sort what is unclear.**
+2. **Sort what is unclear.** A question earns its place only when all four hold. Anything
+   else is an assumption: take your recommendation and record it.
+   - The answer is not in the repo or the task. You looked; you did not guess it is absent.
+   - It would change the plan or a Done-when item.
+   - The user can answer it now, without seeing code that does not exist yet.
+   - A wrong guess would be costly or hard to undo.
+
+   Not questions: naming, file layout, test style, error handling, which of the repo's own
+   conventions to follow, anything with one sensible default. Fewer, better-chosen questions
+   beat more of them: each one is a wait, and asking about everything helps no more than
+   asking about nothing.
+
+   What passes the test:
    - The task is clearly stated and you can recommend an answer to what is left: do not ask.
      Those answers go under Assumptions.
    - The source the task relies on is vague, silent or contradicts itself on something that
@@ -39,10 +51,17 @@ Change nothing yet.
      [commit-hooks.md](commit-hooks.md).
    - You can already see a hard stop coming (a push, a publish, a deletion, a merge that is
      not clean): ask for the go-ahead now, not at the end.
-3. **Ask once, all together**, before any work: one AskUserQuestion call (up to four
-   questions; send a second call only if there are more), each with your recommended option
-   first. Without that tool, ask in plain text and end your turn. No questions: say nothing
-   and go on.
+3. **Ask once, all together**, before any work: one AskUserQuestion call of at most four
+   questions, each with your recommended option first. There is no second round.
+   - Each question says in one line what you will do differently for each answer, so it can
+     be answered without opening the code.
+   - More than four candidates: keep the four where a wrong guess costs most. The rest
+     become Assumptions.
+   - Go-aheads for the hard stops you can foresee share one multi-select question. A
+     go-ahead is never assumed: one you did not get is parked when you reach it.
+
+   Without that tool, ask in plain text and end your turn. No questions: say nothing and go
+   on.
 4. **Write the answers down** when you arm: the user's words go into Goal, Scope, Done when
    and Authorized.
 
