@@ -35,7 +35,7 @@ Change nothing yet.
    beat more of them: each one is a wait, and asking about everything helps no more than
    asking about nothing.
 
-   What passes the test:
+   How the usual cases sort:
    - The task is clearly stated and you can recommend an answer to what is left: do not ask.
      Those answers go under Assumptions.
    - The source the task relies on is vague, silent or contradicts itself on something that
