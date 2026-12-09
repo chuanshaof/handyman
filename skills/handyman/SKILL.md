@@ -245,9 +245,9 @@ Repeat until every Done-when box is ticked:
 3. **Act.** Make the smallest change that tests the leading hypothesis, one change at a
    time. Fix the cause where all callers pass through, not the symptom where it surfaced.
    Stay inside Scope: no drive-by refactors.
-4. **Verify.** Re-run the thing that failed, then the wider checks. A fix is a claim until
-   the original failure has been re-run and passes. Never report as working something you
-   did not run.
+4. **Verify.** Re-run the thing that failed, then the wider checks, then look around it
+   (below). A fix is a claim until the original failure has been re-run and passes. Never
+   report as working something you did not run.
 5. **Record.** Log what you tried, what happened and what it rules out. Dead ends earn a
    line too: they stop you from trying them again after a compaction. Tick a box only when
    its claim holds as written and the evidence is in hand. Append the evidence after the
@@ -257,6 +257,32 @@ Repeat until every Done-when box is ticked:
    you narrowed and why.
 6. **Commit** the verified change on its own (see "Committing" in section 2) and log the
    short hash.
+
+### Look ahead and around
+
+Fixing what is in front of you is half the job. At three moments, also look at what is
+around it:
+
+- **Before a step: what would make it useless?** Name what could make its result worthless
+  or break something else, and check the likeliest first. Check against what the result is
+  for, not a stand-in: a file that exists, counts that look right or a green suite prove
+  nothing about content. Before anything costly (the user's time or money, a slow or
+  hard-to-redo run, a migration, asking the user to do something for hours or days), run a
+  cheap smoke test of the real thing: a few minutes of it, its output put through its real
+  use (open the content, run the consumer or the analysis). No smoke test possible: say so
+  plainly, never "it's good". A tool you build that collects or processes data reports what
+  it got, early and at the end, and warns loudly when what it is for is missing.
+- **After a fix: where else does this cause live?** Search for the same cause elsewhere:
+  other callers, copies of the pattern, sibling files and config, docs that describe the
+  behaviour, other tools or repositories that share it, the next run that would hit it. Fix
+  what is in Scope as part of the same matter, park the rest with what you found. Fixes
+  that each clear one failure only to turn up the next of the same kind are one problem:
+  find what they share and fix that.
+- **Before calling it good: why would the user find it useless later?** Check the likeliest
+  answer. When work is split (subagents, other sessions, another repository), whoever calls
+  it good checks the joined result end to end, not only their own part. Anything you leave
+  that asks the user to spend time comes with the smoke test that shows it will not be
+  wasted.
 
 The run file is your memory. Context gets compacted; the file does not. Keep it current
 enough that a fresh agent could continue from it alone.
@@ -318,7 +344,8 @@ Done means verified, not believed.
 1. Re-run every Done-when check after your last edit. A failure you call pre-existing needs
    proof: run that check on the start commit (the hook names it when the run arms and after
    a compaction) in a separate `git worktree` and log the result. If the tree had
-   uncommitted changes when the run started, say the proof is partial.
+   uncommitted changes when the run started, say the proof is partial. Then take the last
+   look in "Look ahead and around" (section 3).
 2. Write `## Report` in the run file.
 3. Set `status: done` and end your turn. The hook then audits the run: unchecked boxes, an
    empty report, edits made after your last command, Done-when items that were reworded or

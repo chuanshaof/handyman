@@ -35,6 +35,11 @@ Handyman sorts every decision by its gravity instead of asking about all of them
 
 The first two tiers are doctrine (the skill). The last two are also enforced by hooks.
 
+It looks past the problem in front of it. Before anything costly, such as a long run or
+asking you to spend hours on something, it runs a cheap smoke test and puts the output
+through its real use. After a fix it looks for where else the same cause lives. Before it
+calls the work done, it asks why you might find the result useless later.
+
 The agent commits each verified matter on its own (one fix per commit, a yardstick change
 always alone), so every step can be read and reverted by itself. It never amends, rebases
 or pushes unless the task says so.
@@ -201,7 +206,7 @@ evals/checks.test.js              node evals/checks.test.js: proves the eval gra
 ## Cost
 
 On a small task Handyman costs about twice as much as the bare task ($0.65 against $0.33 in
-the evals): the skill (about 8,500 tokens) plus the run file, commits and report. On a long
+the evals): the skill (about 9,300 tokens) plus the run file, commits and report. On a long
 task it should cost less than working with a human in the loop. Each time you come back and
 send a message after the prompt cache has expired (1 hour on a subscription, 5 minutes on
 an API key), the whole conversation, 130k-300k tokens in real runs, is written to the cache

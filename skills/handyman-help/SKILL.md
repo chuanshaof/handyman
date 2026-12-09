@@ -28,6 +28,8 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
   Free       adding tests, reworking the run's own files, putting original lines back
   Questions  asked up front, all at once, before work starts: vague or conflicting
              rules, a task with no checkable outcome. Later only for surprises.
+  Foresight  before anything costly: a cheap smoke test through its real use;
+             after a fix: where else the cause lives; before done: useless later?
   Allowed    merging when the merge is clean
   Commits    one per verified matter, yardstick changes on their own; no amend,
              no rebase, no push unless the task says so; slow commit hooks: asks
