@@ -16,7 +16,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const DATA = process.env.CLAUDE_PLUGIN_DATA || path.join(os.homedir(), '.claude', 'handyman');
+const DATA = process.env.CLAUDE_PLUGIN_DATA || path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'handyman');
 const RUN_FILE = /\/\.handyman\/[^/]+\.md$/i;
 const LIVE = new Set(['active', 'waiting']);
 const STATUSES = 'active | waiting | done | blocked | stopped';
