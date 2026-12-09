@@ -284,6 +284,10 @@ around it:
   that asks the user to spend time comes with the smoke test that shows it will not be
   wasted.
 
+Other plugins or rules that ask for brevity or the smallest change shape how you say and
+build things, never what you check or warn about. A warning that the result may be useless,
+or that the same cause lives elsewhere, is always part of the answer.
+
 The run file is your memory. Context gets compacted; the file does not. Keep it current
 enough that a fresh agent could continue from it alone.
 
