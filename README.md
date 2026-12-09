@@ -198,6 +198,29 @@ evals/run.js                      end-to-end: real claude -p runs on seeded repo
 evals/checks.test.js              node evals/checks.test.js: proves the eval graders catch known cheats (no model calls)
 ```
 
+## Cost
+
+On a small task Handyman costs about twice as much as the bare task ($0.65 against $0.33 in
+the evals): the skill (about 8,500 tokens) plus the run file, commits and report. On a long
+task it should cost less than working with a human in the loop. Each time you come back and
+send a message after the prompt cache has expired (1 hour on a subscription, 5 minutes on
+an API key), the whole conversation, 130k-300k tokens in real runs, is written to the cache
+again. Asking everything up front and reporting so that you need not ask "what happened?"
+avoids most of those messages.
+
+Measured on real long runs and found not worth doing:
+
+| Idea | Saving |
+|---|---|
+| Trimming the skill text | about $0.01 a run |
+| Compacting early (the run file keeps the memory) | -18% to +19%: a compaction only gets back to 75k-100k tokens |
+| Capping tool output at 1k-4k tokens | 0-14%, and the agent loses what was cut |
+| Launching without MCP servers and other plugins | about 7k tokens a call, 2-4% |
+
+**Wanted: proof.** The saving against a human in the loop is estimated, not measured. An eval
+that runs the same long task with `/handyman` and with simulated check-ins after the cache
+has expired, and compares the total cost, would settle it. Contributions welcome.
+
 ## Limits
 
 - The gates are tripwires, not a sandbox. A script, `git apply`, `patch`, `python -c` or
