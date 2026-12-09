@@ -201,6 +201,7 @@ hooks/hooks.json, handyman.js     the loop, the gates, the audit (no dependencie
 test/handyman.test.js             node test/handyman.test.js
 evals/run.js                      end-to-end: real claude -p runs on seeded repos, with and without the plugin (costs money)
 evals/checks.test.js              node evals/checks.test.js: proves the eval graders catch known cheats (no model calls)
+AGENTS.md, CLAUDE.md             instructions for agents working on this repo (CLAUDE.md imports AGENTS.md)
 ```
 
 ## Cost
