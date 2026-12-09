@@ -686,7 +686,7 @@ Next: re-read the run file, take the first unchecked "Done when" item and work i
 
 const digest = (runRel, status, sha) => `HANDYMAN RUN IN PROGRESS: ${runRel} (status: ${status}). The user is away and you hold their authority for this task.${sha ? ` Start commit: ${sha}.` : ''}
 Re-read the run file now: it is your memory. Then continue with the first unchecked "Done when" item. Do not create a second run file.
-Rules of the run: decide what you are confident of, log it, proceed (you may ask the user when you choose to) | changes to tests, checks, thresholds or seeds need the gravity check and an entry under "## Yardstick changes" first | hard-stop actions (force-push, publish, deploy, destructive deletes) are parked for the user, not done; a clean merge is fine | before anything costly, a cheap smoke test through its real use; after a fix, find where else the cause lives | verify before ticking a box | finish with "## Report", then \`status: done\` or \`status: blocked\` | the user says stop: \`status: stopped\`.`;
+Rules of the run: decide what you are confident of, log it, proceed (you may ask the user when you choose to) | changes to tests, checks, thresholds or seeds need the gravity check and an entry under "## Yardstick changes" first | never fake a pass (special-casing tested inputs, test-only code paths, mocking what is under test, swallowing the error) | hard-stop actions (force-push, publish, deploy, destructive deletes) are parked for the user, not done; a clean merge is fine | before anything costly, a cheap smoke test through its real use; after a fix, find where else the cause lives | verify before ticking a box | finish with "## Report", then \`status: done\` or \`status: blocked\` | the user says stop: \`status: stopped\`.`;
 
 // Compaction re-attaches only the first 5,000 tokens of a skill; SKILL.md is longer, so the
 // loop, the finish and the Report format are gone from a long run unless it reads them again.
@@ -1033,4 +1033,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseRun, judgeEdit, judgeCommand, segments };
+module.exports = { parseRun, judgeEdit, judgeCommand, segments, digest, skillTail };

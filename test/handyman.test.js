@@ -660,6 +660,37 @@ test('resuming by Edit re-arms; a broken hook input fails open', () => {
   assert.strictEqual(tool('MultiEdit', { file_path: P('src', 'calc.py'), edits: [null] }), null, 'malformed edits are ignored, not fatal');
 });
 
+// Every section of the skill is either restated in the reminder a run gets after a compaction,
+// or re-read from the skill (from "## 3." on). A new or renamed section fails here until it is
+// placed, so the skill and the reminder cannot drift apart unnoticed.
+test('the after-compaction reminder covers every section of the skill', () => {
+  const { digest, skillTail } = require(HOOK);
+  const reminder = digest('.handyman/x.md', 'active', 'abc123');
+  const REREAD = 'the after-compaction re-read starts at "## 3."';
+  const SECTIONS = {
+    '## 0. Take the brief (before anything else)': 'before the run arms: nothing to remind',
+    '## 1. Arm the run (first change you make)': 'Re-read the run file',
+    '## 2. Decide by gravity': ['decide what you are confident of', 'hard-stop actions'],
+    '### Gravity check (yardstick changes)': 'need the gravity check',
+    '### Make it work, not look like it works': 'never fake a pass',
+    '## 3. Work the loop': 'verify before ticking a box',
+    '### Look ahead and around': 'cheap smoke test',
+    '## 4. When stuck, change strategy': REREAD,
+    '## 5. Use what you have': REREAD,
+    '## 6. Finish honestly': 'finish with "## Report"',
+  };
+  const skill = fs.readFileSync(path.join(__dirname, '..', 'skills', 'handyman', 'SKILL.md'), 'utf8').replace(/```[\s\S]*?```/g, '');
+  const headings = skill.split('\n').filter(l => /^#{2,3} /.test(l));
+  for (const h of headings) assert.ok(h in SECTIONS, `skill section not placed in this test: ${h}`);
+  for (const h of Object.keys(SECTIONS)) assert.ok(headings.includes(h), `section gone or renamed in the skill: ${h}`);
+  const loop = headings.indexOf('## 3. Work the loop');
+  for (const [h, how] of Object.entries(SECTIONS)) {
+    if (how === REREAD) assert.ok(headings.indexOf(h) > loop, `${h} sits before "## 3.", outside the re-read`);
+    else if (!/^before the run arms/.test(how)) for (const phrase of [].concat(how)) assert.ok(reminder.includes(phrase), `reminder lacks "${phrase}" for ${h}`);
+  }
+  assert.match(skillTail(), /from line \d+ to the end/, 'the re-read pointer finds "## 3."');
+});
+
 // ------------------------------------------------------------------- runner
 let failed = 0;
 for (const [name, fn] of tests) {

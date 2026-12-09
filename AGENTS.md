@@ -36,7 +36,8 @@ Every change is for every user of the plugin, on a fresh machine, with whatever 
 ## Rules that bite
 
 - **Look ahead and around, here too.** After a change, find every other place it must
-  reach: the skill, the hook's messages (the after-compaction digest restates the rules), the
+  reach: the skill, the hook's messages (the after-compaction digest restates the rules; a
+  test fails when a skill section has no place in it), the
   help card, the README, the evals, the token figure in the README's `Cost` section.
 - **The skill is read by a model on every run.** Every line costs tokens on every run and
   competes for attention. Say a rule once, in the place it applies. Prefer one general
