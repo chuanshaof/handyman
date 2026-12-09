@@ -195,6 +195,7 @@ error never blocks a tool call or traps a session.
 .claude-plugin/plugin.json
 skills/handyman/SKILL.md          the doctrine: arm, decide by gravity, loop, finish honestly
 skills/handyman/commit-hooks.md   read only when a repo has commit hooks: what to ask, what to run at the end
+skills/handyman/gravity-check.md  read before a change to a check: the proof it needs (the hook's denial repeats it)
 skills/handyman-status, -stop, -help
 agents/handyman-skeptic.md        independent second opinion on check changes
 hooks/hooks.json, handyman.js     the loop, the gates, the audit (no dependencies)
@@ -209,7 +210,7 @@ CONTRIBUTING.md, SECURITY.md      how to contribute; how to report a vulnerabili
 ## Cost
 
 On a small task Handyman costs about twice as much as the bare task ($0.65 against $0.33 in
-the evals): the skill (about 9,300 tokens, estimated from its size, not counted) plus the run file, commits and report. On a long
+the evals): the skill (7,345 tokens: the input-token difference between `claude -p` with and without its text) plus the run file, commits and report. On a long
 task it should cost less than working with a human in the loop. Each time you come back and
 send a message after the prompt cache has expired (1 hour on a subscription, 5 minutes on
 an API key), the whole conversation, 130k-300k tokens in real runs, is written to the cache
