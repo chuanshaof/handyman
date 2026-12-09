@@ -332,9 +332,13 @@ Done means verified, not believed.
 
 An honest `blocked` is a good outcome. A false `done` is the worst one.
 
-The Report goes in the run file and is also your final message:
+The Report goes in the run file and is also your final message. Write it for someone who
+has been away and missed everything: it should answer "what happened?" and "what do you
+need from me?" without a follow-up question. Explain anything they have not seen (a temp
+folder, a branch, a tool) where you first mention it.
 
-- **Outcome**: one line. Done, partly done, or blocked.
+- **Outcome**: one line, done, partly done or blocked, then in plain words what they now
+  have and what they must do next (the parked items, or "nothing").
 - **Yardstick changes**: every one, with its justification, or "none". If there are any, they come first.
 - **Evidence**: the commands you ran and what they showed.
 - **Changed**: the files, one line each.
