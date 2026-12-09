@@ -688,6 +688,16 @@ const digest = (runRel, status, sha) => `HANDYMAN RUN IN PROGRESS: ${runRel} (st
 Re-read the run file now: it is your memory. Then continue with the first unchecked "Done when" item. Do not create a second run file.
 Rules of the run: decide what you are confident of, log it, proceed (you may ask the user when you choose to) | changes to tests, checks, thresholds or seeds need the gravity check and an entry under "## Yardstick changes" first | hard-stop actions (force-push, publish, deploy, destructive deletes) are parked for the user, not done; a clean merge is fine | verify before ticking a box | finish with "## Report", then \`status: done\` or \`status: blocked\` | the user says stop: \`status: stopped\`.`;
 
+// Compaction re-attaches only the first 5,000 tokens of a skill; SKILL.md is longer, so the
+// loop, the finish and the Report format are gone from a long run unless it reads them again.
+function skillTail() {
+  const file = path.join(__dirname, '..', 'skills', 'handyman', 'SKILL.md');
+  try {
+    const at = fs.readFileSync(file, 'utf8').split('\n').findIndex(l => /^## 3\./.test(l)) + 1;
+    return at ? `\nThe compaction cut the handyman skill short. Read ${norm(file)} from line ${at} to the end (the loop, when stuck, the finish and the Report format) before you continue.` : '';
+  } catch { return ''; }
+}
+
 // ---------------------------------------------------------------- PreToolUse
 
 const editsOf = ti => (Array.isArray(ti.edits) ? ti.edits : [ti]).filter(e => e && typeof e === 'object');
@@ -998,7 +1008,7 @@ function onSessionStart(input) {
     clearRun(sid, reg);
     return emit({ systemMessage: `handyman: /clear released the run: ${runRel} is now status: stopped (resume with /handyman resume ${runRel})` });
   }
-  emit({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: digest(runRel, run.status, reg.baseSha) } });
+  emit({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: digest(runRel, run.status, reg.baseSha) + (input.source === 'compact' ? skillTail() : '') } });
 }
 
 function onSessionEnd(input) {

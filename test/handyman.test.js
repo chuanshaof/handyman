@@ -631,6 +631,10 @@ test('kill switch: /handyman-stop disarms without the model', () => {
 test('compaction and resume re-inject the run; /clear releases it under either session id', () => {
   writeRun();
   assert.match(context(hook('SessionStart', { source: 'compact' })), /HANDYMAN RUN IN PROGRESS.*Start commit: [0-9a-f]{40}\./, 'the start commit survives compaction');
+  // Compaction keeps only a skill's first 5,000 tokens, which drops the loop, the finish and the Report format.
+  const skill = context(hook('SessionStart', { source: 'compact' })).match(/Read (\S+SKILL\.md) from line (\d+)/);
+  assert.ok(skill, 'after compaction the digest points at the rest of the skill');
+  assert.match(fs.readFileSync(skill[1], 'utf8').split('\n')[skill[2] - 1], /^## 3\. Work the loop/);
   assert.match(context(hook('SessionStart', { source: 'resume' })), /fix-add\.md/);
   assert.match(hook('SessionStart', { source: 'clear' }).systemMessage, /released the run/);
   assert.match(fs.readFileSync(RUN, 'utf8'), /^status: stopped$/m);
