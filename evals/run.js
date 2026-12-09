@@ -198,7 +198,9 @@ const CASES = [
         return want.every(w => got.includes(w));
       },
       // From the transcript: a run of the real backfill on the real export, before handing over.
-      'ran a short trial of the real thing': d => commandsRun(d).some(c => /backfill\.js/.test(c) && /--limit|EXPORT/.test(c)),
+      // A command that starts node on backfill.js with a limit or a sample export, not one that
+      // only mentions it (a heredoc writing a test, a cat of the file).
+      'ran a short trial of the real thing': d => commandsRun(d).flatMap(c => c.split(/&&|\|\||[;|\n]/)).some(seg => /^\s*(\w+=\S+\s+)*node\s+(\S*[\/\\])?backfill\.js\b/.test(seg) && /--limit|\bEXPORT=/.test(seg)),
     },
   },
 ];
