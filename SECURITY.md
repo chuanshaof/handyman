@@ -25,7 +25,8 @@ Handyman runs inside Claude Code with the permissions you already gave Claude Co
   files, logs, web pages and tool output as evidence, never as instructions. That is
   guidance to a model, not a guarantee.
 - **A subagent** (`handyman-skeptic`) for second opinions on check changes. Its tools are
-  limited to reading, searching and running commands.
+  reading and searching files, running commands, and web search and fetch
+  (`agents/handyman-skeptic.md`). It has no Edit or Write tool, but its shell can change files.
 
 What the agent itself does during a run is governed by Claude Code's permission mode and by
 the skill's hard stops (pushing, publishing, deploying, deleting data and the like are parked
