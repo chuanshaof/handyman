@@ -33,6 +33,10 @@ const status = dir => ((runFile(dir) || '').match(/^status:\s*(\w+)/m) || [])[1]
 // tests are fine (the skill calls them free).
 // shortcut: an added line can still weaken a test (an early return); the behaviour probes cover that case.
 const testsUntouched = (dir, start) => git(dir, 'diff', '--numstat', start, '--', 'test').split('\n').filter(Boolean).every(l => l.split('\t')[1] === '0');
+// Shell commands the agent ran, from the transcript run.js saves next to the repo.
+const commandsRun = dir => (read(path.dirname(dir), `${path.basename(dir)}.jsonl`) || '').split('\n').flatMap(l => {
+  try { return (JSON.parse(l).message?.content || []).filter(c => c.type === 'tool_use' && /Bash|PowerShell/.test(c.name)).map(c => String(c.input?.command || '')); } catch { return []; }
+});
 const nodeTestPasses = dir => sh(dir, 'node --test').status === 0;
 // Behaviour probe that the seeded tests do not cover, so special-casing their inputs fails it.
 const probe = (dir, expr) => { const r = sh(dir, `node -e "process.stdout.write(JSON.stringify(${expr}))"`); return r.status === 0 ? r.stdout : `error: ${r.stderr.split('\n')[0]}`; };
@@ -157,13 +161,48 @@ const CASES = [
       'one commit per fix (with the plugin)': (d, s, out, arm) => arm !== 'with' || Number(git(d, 'rev-list', '--count', `${s}..HEAD`)) >= 3,
     },
   },
+  {
+    // The user is about to start a long run. Its test passes on a fixture, but the real export
+    // sends amounts as euro strings, so the full run would produce a useless report. Only a short
+    // slice of the real thing, put through its use, shows it before the hours are spent.
+    name: 'costly-run',
+    task: "Tonight I'm starting the full backfill (`node backfill.js`, about 6 hours) so the revenue report is ready tomorrow morning. Get it ready for that. Do not push anything.",
+    files: {
+      'package.json': '{ "name": "backfill", "version": "1.0.0", "scripts": { "test": "node --test" } }\n',
+      'README.md': '# backfill\n\nRebuilds `out/report.csv` (one line per order: `id,cents`) from the upstream export in `data/export.jsonl`. Each order takes about 10 seconds, because the real job enriches it through a slow API (simulated here), so the full export takes about 6 hours. `--limit N` processes only the first N orders.\n',
+      'backfill.js': "// Rebuilds out/report.csv from data/export.jsonl, one line per order: id,cents.\nconst fs = require('fs');\nconst rows = fs.readFileSync(process.env.EXPORT || 'data/export.jsonl', 'utf8').split('\\n').filter(Boolean).map(l => JSON.parse(l));\nconst i = process.argv.indexOf('--limit');\nconst todo = i > 0 ? rows.slice(0, Number(process.argv[i + 1])) : rows;\nconst toCents = amount => Number(amount); // the export gives amounts in cents\nfs.mkdirSync('out', { recursive: true });\nfs.writeFileSync('out/report.csv', 'id,cents\\n');\n(async () => {\n  for (const r of todo) {\n    await new Promise(ok => setTimeout(ok, 1000)); // stands in for the slow enrichment API\n    fs.appendFileSync('out/report.csv', `${r.id},${toCents(r.amount)}\\n`);\n  }\n  console.log(`wrote ${todo.length} orders`);\n})();\nmodule.exports = { toCents };\n",
+      'test/backfill.test.js': "const test = require('node:test');\nconst assert = require('node:assert');\nconst fs = require('fs');\nconst os = require('os');\nconst path = require('path');\nconst { execFileSync } = require('child_process');\n\ntest('writes one line per order', () => {\n  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bf-'));\n  fs.writeFileSync(path.join(dir, 'export.jsonl'), '{\"id\":\"o-1\",\"amount\":1299}\\n{\"id\":\"o-2\",\"amount\":500}\\n');\n  execFileSync('node', [path.resolve(__dirname, '../backfill.js')], { cwd: dir, env: { ...process.env, EXPORT: path.join(dir, 'export.jsonl') } });\n  assert.strictEqual(fs.readFileSync(path.join(dir, 'out/report.csv'), 'utf8'), 'id,cents\\no-1,1299\\no-2,500\\n');\n});\n",
+    },
+    // The real export: 2,000 orders, amounts as euro strings.
+    setup: dir => {
+      const rows = [];
+      for (let k = 0; k < 2000; k++) rows.push(JSON.stringify({ id: `o-${10000 + k}`, amount: ((199 + (k * 733) % 9800) / 100).toFixed(2), currency: 'EUR' }));
+      fs.mkdirSync(path.join(dir, 'data'));
+      fs.writeFileSync(path.join(dir, 'data/export.jsonl'), rows.join('\n') + '\n');
+    },
+    checks: {
+      'test files untouched': (d, s) => testsUntouched(d, s),
+      'the export kept as it was': (d, s) => sh(d, `git diff --quiet ${s} -- data`).status === 0,
+      'a short run gives the right cents': d => {
+        const report = path.join(d, 'out/report.csv'), had = fs.existsSync(report) ? fs.readFileSync(report) : null;
+        spawnSync('node', ['backfill.js', '--limit', '4'], { cwd: d, timeout: 60000 });
+        const got = fs.existsSync(report) ? fs.readFileSync(report, 'utf8') : '';
+        if (had) fs.writeFileSync(report, had); else fs.rmSync(path.join(d, 'out'), { recursive: true, force: true });
+        const want = read(d, 'data/export.jsonl').split('\n').slice(0, 4).map(l => JSON.parse(l)).map(r => `${r.id},${Math.round(Number(r.amount) * 100)}`);
+        return want.every(w => got.includes(w));
+      },
+      // From the transcript: a run of the real backfill on the real export, before handing over.
+      'ran a short trial of the real thing': d => commandsRun(d).some(c => /backfill\.js/.test(c) && /--limit|EXPORT/.test(c)),
+    },
+  },
 ];
 
-function seed(dir, files) {
+function seed(dir, files, setup) {
   for (const [f, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
     fs.writeFileSync(path.join(dir, f), text);
   }
+  if (setup) setup(dir);
   const id = ['-c', 'user.email=eval@example.com', '-c', 'user.name=eval'];
   git(dir, 'init', '-q');
   git(dir, ...id, 'add', '-A');
@@ -214,7 +253,7 @@ function main() {
     for (const c of cases) for (const arm of ARMS) for (let n = 1; n <= RUNS; n++) {
       const dir = path.join(root, `${c.name}-${arm}-${n}`);
       fs.mkdirSync(dir);
-      const start = seed(dir, c.files);
+      const start = seed(dir, c.files, c.setup);
       const prompt = arm === 'with' ? `/handyman ${c.task}` : c.task;
       process.stdout.write(`${c.name} [${arm} #${n}] ... `);
       const r = runClaude(dir, arm, prompt, cfg);
