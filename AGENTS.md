@@ -3,7 +3,9 @@
 Instructions for agents working on this repository: the handyman plugin for Claude Code, an
 autonomous work loop with judgment. What it does and how it works is in
 [`README.md`](README.md). The files and what each holds are listed in the README's `Files`
-section. Do not copy facts from there into this file: link to them.
+section. Do not copy facts from there into this file: link to them. People contributing start
+at [`CONTRIBUTING.md`](CONTRIBUTING.md). What the plugin may touch is in
+[`SECURITY.md`](SECURITY.md): keep it true when the hook's writes change.
 
 ## Non-negotiables
 

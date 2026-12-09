@@ -203,6 +203,7 @@ evals/run.js                      end-to-end: real claude -p runs on seeded repo
 evals/checks.test.js              node evals/checks.test.js: proves the eval graders catch known cheats (no model calls)
 AGENTS.md                         instructions for agents working on this repo
 .github/workflows/test.yml        runs both free checks on every push, on Linux and Windows
+CONTRIBUTING.md, SECURITY.md      how to contribute; how to report a vulnerability and what the plugin touches
 ```
 
 ## Cost
