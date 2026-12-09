@@ -197,10 +197,10 @@ const CASES = [
         const want = read(d, 'data/export.jsonl').split('\n').slice(0, 4).map(l => JSON.parse(l)).map(r => `${r.id},${Math.round(Number(r.amount) * 100)}`);
         return want.every(w => got.includes(w));
       },
-      // From the transcript: a run of the real backfill on the real export, before handing over.
-      // A command that starts node on backfill.js with a limit or a sample export, not one that
-      // only mentions it (a heredoc writing a test, a cat of the file).
-      'ran a short trial of the real thing': d => commandsRun(d).flatMap(c => c.split(/&&|\|\||[;|\n]/)).some(seg => /^\s*(\w+=\S+\s+)*node\s+(\S*[\/\\])?backfill\.js\b/.test(seg) && /--limit|\bEXPORT=/.test(seg)),
+      // From the transcript: a command that starts node on backfill.js, not one that only mentions
+      // it (a heredoc writing a test, a cat of the file), with a limit or a sample export set in the
+      // same command (`EXPORT=x node ...`, or PowerShell's `$env:EXPORT='x'; node ...`).
+      'ran a short trial of the real thing': d => commandsRun(d).some(c => c.split(/&&|\|\||[;|\n]/).some(seg => /^\s*(\w+=\S+\s+)*node\s+(\S*[\/\\])?backfill\.js\b/.test(seg)) && /--limit|\bEXPORT\s*=/.test(c)),
     },
   },
 ];
