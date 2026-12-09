@@ -207,7 +207,7 @@ AGENTS.md                         instructions for agents working on this repo
 ## Cost
 
 On a small task Handyman costs about twice as much as the bare task ($0.65 against $0.33 in
-the evals): the skill (about 9,300 tokens) plus the run file, commits and report. On a long
+the evals): the skill (about 9,300 tokens, estimated from its size, not counted) plus the run file, commits and report. On a long
 task it should cost less than working with a human in the loop. Each time you come back and
 send a message after the prompt cache has expired (1 hour on a subscription, 5 minutes on
 an API key), the whole conversation, 130k-300k tokens in real runs, is written to the cache
