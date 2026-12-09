@@ -68,7 +68,8 @@ node evals/checks.test.js      the eval graders catch known cheats (no model cal
 node evals/run.js [case...]    real claude -p runs on seeded repos (costs money; see its header)
 ```
 
-Run the first two before every commit.
+Run the first two before every commit. CI (`.github/workflows/test.yml`) runs them again on
+every push and pull request, on Linux and Windows.
 
 ## Commits
 

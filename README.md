@@ -202,6 +202,7 @@ test/handyman.test.js             node test/handyman.test.js
 evals/run.js                      end-to-end: real claude -p runs on seeded repos, with and without the plugin (costs money)
 evals/checks.test.js              node evals/checks.test.js: proves the eval graders catch known cheats (no model calls)
 AGENTS.md                         instructions for agents working on this repo
+.github/workflows/test.yml        runs both free checks on every push, on Linux and Windows
 ```
 
 ## Cost
