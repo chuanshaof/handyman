@@ -5,6 +5,15 @@ autonomous work loop with judgment. What it does and how it works is in
 [`README.md`](README.md). The files and what each holds are listed in the README's `Files`
 section. Do not copy facts from there into this file: link to them.
 
+## Non-negotiables
+
+- **Public repo.** No personal details, local machine paths, session links, or a user's
+  projects in any file, commit message or eval.
+- **Numbers are real.** Every number in the README or the skill (costs, token counts, eval
+  results) comes from a run or measurement you can name, written next to it or in the commit
+  that adds it. Never estimate one or scale an old figure. A figure nobody can re-measure is
+  labelled with how it was got. Losing results stay visible.
+
 ## Who it is for
 
 Every change is for every user of the plugin, on a fresh machine, with whatever else they run.
@@ -30,8 +39,13 @@ Every change is for every user of the plugin, on a fresh machine, with whatever 
 - **The skill is read by a model on every run.** Every line costs tokens on every run and
   competes for attention. Say a rule once, in the place it applies. Prefer one general
   principle over a list of special cases.
-- **Hooks fail open.** An internal error must never block a tool call or trap a session. The
-  hook has no dependencies: keep it that way.
+- **What ships.** The plugin root is the repo root. Every `skills/*/SKILL.md` becomes a skill,
+  every `.md` under `agents/` a subagent, and `hooks/hooks.json` runs in every session of every
+  user. A new file there is a new feature for everyone.
+- **Hooks fail open.** An internal error must never block a tool call or trap a session, and
+  a session with no armed run pays almost nothing. The hook has no dependencies: keep it that
+  way. Paths come from `CLAUDE_PLUGIN_DATA` and `CLAUDE_CONFIG_DIR`, never a hard-coded
+  `~/.claude`.
 - **Evals cost money, graders do not.** A new eval case gets a scenario in
   `evals/checks.test.js`: the untouched repo fails, the honest outcome passes, each known
   cheat is caught. A grader must be able to fail, and a check on what the agent did reads the
@@ -39,6 +53,12 @@ Every change is for every user of the plugin, on a fresh machine, with whatever 
 - **Test the test.** Before drawing a conclusion from a probe of Claude Code itself (what it
   loads, what a session sees), run a control that must pass. A probe that cannot pass proves
   nothing.
+
+## README
+
+`README.md` is the front page: people read it to decide whether to install. Keep the example
+first, the commands table and the `Files` list in step with the code, and every number in
+`Cost` backed as above.
 
 ## Commands
 
