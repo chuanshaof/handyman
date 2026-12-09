@@ -679,7 +679,7 @@ test('the after-compaction reminder covers every section of the skill', () => {
     '## 5. Use what you have': REREAD,
     '## 6. Finish honestly': 'finish with "## Report"',
   };
-  const skill = fs.readFileSync(path.join(__dirname, '..', 'skills', 'handyman', 'SKILL.md'), 'utf8').replace(/```[\s\S]*?```/g, '');
+  const skill = fs.readFileSync(path.join(__dirname, '..', 'skills', 'handyman', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n').replace(/```[\s\S]*?```/g, '');
   const headings = skill.split('\n').filter(l => /^#{2,3} /.test(l));
   for (const h of headings) assert.ok(h in SECTIONS, `skill section not placed in this test: ${h}`);
   for (const h of Object.keys(SECTIONS)) assert.ok(headings.includes(h), `section gone or renamed in the skill: ${h}`);
