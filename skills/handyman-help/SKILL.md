@@ -36,7 +36,8 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
              in the brief to skip them per commit and run them once at the end
 
   Hooks      Stop          turn cannot end while the run is active; "done" and "blocked"
-                           are audited against the commit the run started from
+                           are audited against the commit the run started from;
+                           asks once to stop leftover background commands
              PreToolUse    blocks unlogged check changes, hard-stop commands
                            (killing processes by name too) and wake-up timers
              UserPrompt    /handyman-stop always releases the loop

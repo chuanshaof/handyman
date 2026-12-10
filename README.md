@@ -124,7 +124,8 @@ session is woken when the subagent returns.
 or Done-when items were removed, reworded or narrowed since the run started (moved
 goalposts; appending evidence is fine, appending "except the slow tests" is not). If a
 file was edited after the last command the agent ran, it is sent back once to re-run the
-checks, because that edit is unverified.
+checks, because that edit is unverified. If a background command (a dev server, a watcher)
+is still running, it is asked once to stop what the run started.
 
 Both `done` and `blocked` are refused while the net change since the starting commit holds
 a yardstick change with no ledger entry. The hook reads one `git diff` against that commit
@@ -261,7 +262,8 @@ has expired, and compares the total cost, would settle it. Contributions welcome
   sleep or retry count, any broad empty handler and any change to an original test line
   (an import rename included) needs an entry, if only a `false positive` one.
 - `waiting` sleeps for as long as any background task is alive. A dev server that never
-  exits keeps the session asleep until you return.
+  exits keeps the session asleep until you return. The agent is told to stop its servers
+  before it waits; the hook does not check that.
 - `CronCreate` is not gated; only `ScheduleWakeup` is.
 - Claude Code itself ends a turn after 8 consecutive blocked stops with no tool call in
   between. Handyman's own cap is `max_stops` in the run file (default 50); when it is spent

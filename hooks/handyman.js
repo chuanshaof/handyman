@@ -980,6 +980,13 @@ function onStop(input) {
   // background command might be a server that never exits: that needs an explicit `status: waiting`.
   if (run.status === 'active' && Array.isArray(tasks) && tasks.some(t => live(t) && /^(subagent|workflow)$/.test(t.type))) return;
   const problems = run.status === 'done' ? doneGate(sid, reg, run, unlogged()) : run.status === 'blocked' ? blockedGate(run, unlogged()) : null;
+  // A server or watcher the run started outlives the run unless it is stopped. Asked once: the
+  // user may want one left running.
+  const leftover = Array.isArray(tasks) ? tasks.filter(t => live(t) && !/^(subagent|workflow)$/.test(t.type)) : [];
+  if (problems && leftover.length && !reg.leftoverNudged) {
+    reg.leftoverNudged = true;
+    problems.push(`Background commands are still running (${leftover.slice(0, 5).map(t => t.id || '?').join(', ')}). Stop the ones this run started and no longer needs, by their id (TaskStop), so no server or watcher outlives the run. One the user wants left running: say so in the Report. This is asked once.`);
+  }
   if (problems && !problems.length) {
     fs.rmSync(baseFile(reg.runFile), { force: true });   // audited and clean: a later resume starts from a fresh baseline
     return release(`handyman: ${run.status}: ${runRel} (${tally}, blocked stops: ${reg.stops || 0}${unlogged() ? '' : `, ${audit()}`})`);

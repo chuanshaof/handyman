@@ -445,6 +445,23 @@ test('waiting sleeps only while something is pending', () => {
   assert.strictEqual(stop({ background_tasks: [{ id: 'b1', type: 'shell', status: 'running' }] }).decision, 'block');
 });
 
+test('finishing with a background command still running asks once to stop it', () => {
+  writeRun();
+  bash('python -m pytest -q');
+  writeRun(DONE);
+  const server = { background_tasks: [{ id: 'b7', type: 'shell', status: 'running' }, { id: 'b8', type: 'shell', status: 'completed' }] };
+  const why = stop(server).reason;
+  assert.match(why, /still running \(b7\)/, 'only the live one is named');
+  assert.match(why, /TaskStop/);
+  assert.match(stop(server).systemMessage, /handyman: done/, 'one the user wants left running does not trap the run');
+  writeRun();
+  assert.strictEqual(stop({ background_tasks: [{ id: 'a1', type: 'subagent', status: 'running' }] }), null);
+  bash('python -m pytest -q');
+  writeRun(DONE);
+  assert.match(stop({ background_tasks: [{ id: 'a1', type: 'subagent', status: 'completed' }] }).systemMessage, /handyman: done/, 'a finished task is not asked about');
+  writeRun();
+});
+
 test('done gate: unchecked items, empty report, unverified edit', () => {
   writeRun({ status: 'done' });
   let why = stop().reason;
