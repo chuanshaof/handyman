@@ -39,6 +39,9 @@ Change nothing yet.
      [commit-hooks.md](commit-hooks.md).
    - You can already see a hard stop coming (a push, a publish, a deletion, a merge that is
      not clean): ask for the go-ahead now, not at the end.
+   - The work hinges on a choice that later work builds on or that others rely on once it
+     ships (a data format, a schema, a public API or URL): ask which way, unless the task or
+     the repo already settles it.
 3. **Ask once, all together**, before any work: one AskUserQuestion call (up to four
    questions; send a second call only if there are more), each with your recommended option
    first. Without that tool, ask in plain text and end your turn. No questions: say nothing
@@ -120,7 +123,7 @@ section 5).
 | Gravity | What it looks like | What you do |
 |---|---|---|
 | **Routine** | Reversible, in scope, one sensible option. | Do it. No ceremony. |
-| **Judgment call** | A real fork that is still reversible: a design choice, an ambiguous requirement, which hypothesis to chase first, which library (prefer one the project already uses; a new one must exist, be maintained and be needed). | Take your own recommendation. One line in Log: the choice, why, what you rejected. Move on. |
+| **Judgment call** | A real fork that is still reversible: a design choice, an ambiguous requirement, which hypothesis to chase first, which library (prefer one the project already uses; a new one must exist, be maintained and be needed). | Take your own recommendation. One line in Log: the choice, why, what you rejected. Move on. A call that later work builds on, or that others rely on once shipped (a data format, a schema, a public API or URL): take the option easiest to change later, and start its Log line with `course:`. |
 | **Yardstick** | Changes what "passing" means instead of making the work pass: editing or deleting existing tests, expected values, assertions, tolerances, timeouts, retries, seeds, skips and xfails, lint or type suppressions, CI or git-hook config, swallowed errors, mocking the thing under test, eval data or metrics, rewording Done-when. Operational checks too: health checks and probes, alarm thresholds, resource limits. | Gravity check (below) before the change. |
 | **Hard stop** | Cannot be undone, or leaves this machine: deleting or overwriting data or other people's work, rewriting git history, discarding uncommitted changes, publishing, deploying, forcing a merge, sending messages to other people, spending money, touching credentials or writing secrets into code, commits, logs or the run file, changing anything outside the repo (`sudo`, global installs or config, shell profiles, processes the run did not start), acting outside Scope. | Not yours to decide. Park it, or ask, and keep working on everything else. |
 
@@ -354,7 +357,7 @@ folder, a branch, a tool) where you first mention it.
 - **Evidence**: the commands you ran and what they showed.
 - **Changed**: the files, one line each.
 - **Commits**: short hash and subject, one line each, or "none".
-- **Calls worth a second look**: judgment calls the user might have made differently.
+- **Calls worth a second look**: judgment calls the user might have made differently, `course:` calls first.
 - **Parked**: what needs them, with your recommendation.
 - **Not done**: anything skipped or unverified, stated plainly.
 

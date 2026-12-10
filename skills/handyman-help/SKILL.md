@@ -21,13 +21,15 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
 
   Gravity    Routine         reversible, obvious            -> does it
              Judgment call   real fork, reversible          -> decides, logs one line
+                             later work builds on it        -> easiest to change, flagged
              Yardstick       tests, checks, thresholds,     -> must prove the check is wrong,
                              seeds, skips, suppressions        get a skeptic's verdict, log it
              Hard stop       irreversible or outward        -> parks it for you
 
   Free       adding tests, reworking the run's own files, putting original lines back
   Questions  asked up front, all at once, before work starts: vague or conflicting
-             rules, a task with no checkable outcome. Later only for surprises.
+             rules, a task with no checkable outcome, a choice later work builds
+             on (data format, schema, public API). Later only for surprises.
   Walls      blocked network, missing credential: parked on the first try
   Foresight  before anything costly: a cheap smoke test through its real use;
              after a fix: where else the cause lives; before done: useless later?

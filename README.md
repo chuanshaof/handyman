@@ -29,7 +29,7 @@ Handyman sorts every decision by its gravity instead of asking about all of them
 | Gravity | Examples | What the agent does |
 |---|---|---|
 | Routine | Reversible, in scope, one sensible option | Does it |
-| Judgment call | Design choice, ambiguous requirement, which hypothesis first | Takes its own recommendation, logs one line |
+| Judgment call | Design choice, ambiguous requirement, which hypothesis first | Takes its own recommendation, logs one line. A call later work builds on (a data format, a schema, a public API) takes the option easiest to change later and is reported first |
 | Yardstick | Editing existing tests, expected values, tolerances, timeouts, seeds, skips, lint or type suppressions, CI config, health checks and probes | Must show the check is wrong and not the code, get an independent skeptic's verdict, and log it before the edit is allowed |
 | Hard stop | Force-push, `reset --hard`, deleting data, publishing, deploying, forcing a merge | Parks it with a recommendation (or asks) and keeps working on the rest |
 
@@ -50,7 +50,8 @@ Two things are deliberately left to the agent:
 
 - **Questions.** They come first. Before any work the agent reads what the task points at
   and asks everything it needs in one go: where your rules are vague or contradict each
-  other, where the task has no checkable outcome ("improve performance"), or
+  other, where the task has no checkable outcome ("improve performance"), where the work
+  hinges on a choice later work builds on (a data format, a schema, a public API), or
   where it can already see a step that needs your go-ahead. A clearly stated task gets no
   questions. After that it is told not to ask about what it is confident of. Nothing stops
   a later question, but it is kept for surprises, and goes through the question dialog: the

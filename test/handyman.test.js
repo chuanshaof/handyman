@@ -710,7 +710,7 @@ test('the after-compaction reminder covers every section of the skill', () => {
   const SECTIONS = {
     '## 0. Take the brief (before anything else)': 'before the run arms: nothing to remind',
     '## 1. Arm the run (first change you make)': 'Re-read the run file',
-    '## 2. Decide by gravity': ['decide what you are confident of', 'hard-stop actions'],
+    '## 2. Decide by gravity': ['decide what you are confident of', 'hard-stop actions', 'course:'],
     '### Gravity check (yardstick changes)': 'need the gravity check',
     '### Make it work, not look like it works': 'never fake a pass',
     '## 3. Work the loop': 'verify before ticking a box',
