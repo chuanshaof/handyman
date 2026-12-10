@@ -638,9 +638,29 @@ function discardsOld(c, at, reg) {
   return c.w.slice(verb + 1).filter(x => !/^-/.test(x)).some(x => dirtyUnder(reg, relTo(reg.root, norm(at(x))).replace(/\/+$/, '')));
 }
 
+// The top of another git work tree that holds this path, or null. Its own rules, settings and
+// checks load only in a session started there, and this run's gates and audit do not cover it.
+// A folder that is no repository is scratch space. Neither a repository around this project nor
+// a home directory or Claude config kept in git (memory, plans, temp files live there) is
+// "another" one.
+const tops = new Map();
+const CONFIG = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+function otherRepo(reg, p) {
+  p = norm(p);
+  const project = real(reg.project);
+  if (inside(project, p) || (reg.root && inside(real(reg.root), p)) || inside(real(CONFIG), p) || inside(real(DATA), p)) return null;
+  let d = p;
+  while (!isDir(d)) { const up = norm(path.dirname(d)); if (up === d) return null; d = up; }
+  if (!tops.has(d)) tops.set(d, spent() ? null : git(d, ['rev-parse', '--show-toplevel']));
+  const top = tops.get(d) && real(tops.get(d));
+  return top && !inside(top, project) && top.toLowerCase() !== real(os.homedir()).toLowerCase() ? top : null;
+}
+const GIT_CHANGE = V(GIT + String.raw`(add|commit|checkout|switch|restore|reset|rm|mv|merge|rebase|cherry-pick|revert|apply|am|stash|push|pull|tag|clean)(\s|$)`);
+const CLAUDE_CMD = V(String.raw`claude(\.exe|\.cmd)?(\s|$)`, 'i');
+
 // Test and check files from before the run that one command would rewrite, move or delete,
-// and check configuration it would create or append to.
-function shellTargets(c, at, reg, ledger) {
+// and check configuration it would create or append to. Paths in another repository go to away.
+function shellTargets(c, at, reg, ledger, away = new Set()) {
   const args = c.w.slice(1).filter((x, i, all) => !isRedir(x) && !isRedir(all[i - 1]) && !/^-/.test(x));
   let victims = [], lands = [];
   if (MOVE(c.u) || COPY(c.u)) {
@@ -658,7 +678,7 @@ function shellTargets(c, at, reg, ledger) {
   const look = (w, mode) => {
     if (JUNK.test(w)) return;
     const abs = norm(at(w));
-    if (!inside(reg.project, abs) && !inside(reg.root, abs)) return;       // scratch space outside the repository
+    if (!inside(reg.project, abs) && !inside(reg.root, abs)) { const top = otherRepo(reg, abs); if (top) away.add(top); return; }
     const rel = relTo(reg.project, abs).replace(/\/+$/, '');
     const glob = /[*?[]/.test(rel), there = glob ? abs.replace(/\/[^/]*[*?[].*$/, '') : abs, dir = !glob && isDir(abs);
     const check = isCheckConfig(rel) || (dir && isCheckConfig(rel + '/'));
@@ -697,7 +717,12 @@ Stop only what this run started, by its id: TaskStop with the background task's 
 - A process this run did not start is not yours to stop: put it under "## Parked" in ${runRel} with the exact command and why it is in the way, then continue with work that does not depend on it.
 - Only if the user explicitly authorised exactly this in their own words: add a list item under "## Authorized" like - \`kill-by-name\`: "<their words>", then retry.`;
 
-const MERGE_NOTE = 'HANDYMAN: a merge is yours to make when it is clean: no conflicts, checks passing, nothing that causes issues. If you have not looked yet, look first (gh pr checks, gh pr view --json mergeable,mergeStateStatus). If it conflicts or checks fail, do not force it: back out (git merge --abort), then park it or ask, unless resolving the conflicts is the task itself.';
+const awayMsg = (top, runRel) => `HANDYMAN HARD STOP: blocked (other-repo: changes ${top}, another repository).
+Its own rules, settings and checks load only in a session started there, and this run's gates and audit do not cover it. Do not try a variant or a workaround.
+- Hand it off: write what it needs to .handyman/handoffs/<repo>.md in this project (the change, why, and a "Done when" of its own) and mark the "Done when" items that wait on it. Then follow "Other repositories" in the handyman skill: a session there carries it out if the user allowed one (\`handoff-run\` under "## Authorized"), otherwise put the handoff under "## Parked" in ${runRel}. Continue with work that does not depend on it.
+- Only if the user explicitly authorised editing it from this session, in their own words: add - \`other-repo\`: "<their words>" under "## Authorized", then retry.`;
+
+const MERGE_NOTE ='HANDYMAN: a merge is yours to make when it is clean: no conflicts, checks passing, nothing that causes issues. If you have not looked yet, look first (gh pr checks, gh pr view --json mergeable,mergeStateStatus). If it conflicts or checks fail, do not force it: back out (git merge --abort), then park it or ask, unless resolving the conflicts is the task itself.';
 
 const WAKE_MSG = `HANDYMAN: no wake-up timers during a run. You are woken automatically when a subagent or a background command finishes, and a timer left behind would fire after the run is over.
 - Waiting on a subagent: just end your turn.
@@ -715,7 +740,7 @@ Next: re-read the run file, take the first unchecked "Done when" item and work i
 
 const digest = (runRel, status, sha) => `HANDYMAN RUN IN PROGRESS: ${runRel} (status: ${status}). The user is away and you hold their authority for this task.${sha ? ` Start commit: ${sha}.` : ''}
 Re-read the run file now: it is your memory. Then continue with the first unchecked "Done when" item. Do not create a second run file.
-Rules of the run: decide what you are confident of, log it, proceed (you may ask the user when you choose to) | a call later work builds on (a data format, a schema, a public API): take the option easiest to change later and start its Log line with \`course:\` | changes to tests, checks, thresholds or seeds need the gravity check and an entry under "## Yardstick changes" first | never fake a pass (special-casing tested inputs, test-only code paths, mocking what is under test, swallowing the error) | hard-stop actions (force-push, publish, deploy, destructive deletes) are parked for the user, not done; a clean merge is fine | before anything costly, a cheap smoke test through its real use; after a fix, find where else the cause lives | verify before ticking a box | finish with "## Report", then \`status: done\` or \`status: blocked\` | the user says stop: \`status: stopped\`.`;
+Rules of the run: decide what you are confident of, log it, proceed (you may ask the user when you choose to) | a call later work builds on (a data format, a schema, a public API): take the option easiest to change later and start its Log line with \`course:\` | changes to tests, checks, thresholds or seeds need the gravity check and an entry under "## Yardstick changes" first | never fake a pass (special-casing tested inputs, test-only code paths, mocking what is under test, swallowing the error) | hard-stop actions (force-push, publish, deploy, destructive deletes) are parked for the user, not done; a clean merge is fine | another repository is never changed from here: hand it off (the skill's "Other repositories") |before anything costly, a cheap smoke test through its real use; after a fix, find where else the cause lives | verify before ticking a box | finish with "## Report", then \`status: done\` or \`status: blocked\` | the user says stop: \`status: stopped\`.`;
 
 // Compaction re-attaches only the first 5,000 tokens of a skill; SKILL.md is longer, so the
 // loop, the finish and the Report format are gone from a long run unless it reads them again.
@@ -793,7 +818,12 @@ function judgeCommand(cmd, cwd, run, runRel, reg, ps) {
     for (const [label, test, why] of SHELL_PARK) if (test(c) && !authorized.includes(label)) return parkMsg(label, why, runRel);
     if (discardsOld(c, at, reg) && !authorized.includes('discard-changes')) return parkMsg('discard-changes', 'discards uncommitted changes that were there before the run started', runRel);
     for (const [label, test, why] of SHELL_YARD) if (test(c) && !ledger.includes(label)) return yardMsg(label, [why], runRel);
-    const target = shellTargets(c, at, reg, ledger).find(t => !logged(ledger, t));
+    const away = new Set(), C = c.w.indexOf('-C');
+    if (GIT_CHANGE(c.u)) away.add(otherRepo(reg, at(C > 0 && c.w[C + 1] ? c.w[C + 1] : '.')));
+    if (CLAUDE_CMD(c.u) && otherRepo(reg, at('.')) && !authorized.includes('handoff-run')) return parkMsg('handoff-run', `starts a Claude Code session in another repository, ${otherRepo(reg, at('.'))}`, runRel);
+    const target = shellTargets(c, at, reg, ledger, away).find(t => !logged(ledger, t));
+    away.delete(null);
+    if (away.size && !authorized.includes('other-repo')) return awayMsg([...away][0], runRel);
     if (target) return yardMsg(target, ['a shell command rewrites, moves, deletes or creates a test or check file'], runRel);
   }
   return null;
@@ -822,6 +852,8 @@ function onPreTool(input) {
     if (commands(cmd, ps).some(c => MERGE(c.u))) notes.push(MERGE_NOTE);
     mark(sid, 'run');
   } else if (file) {
+    const top = otherRepo(reg, file);
+    if (top && !subjectsOf(run, 'authori').includes('other-repo')) return deny(awayMsg(top, runRel));
     const rel = relTo(reg.project, file), onDisk = fs.existsSync(file);
     let before = '', after = '';
     if (tool === 'Write') {

@@ -128,6 +128,31 @@ test('a clean merge is the agent\'s call; forcing one is a hard stop', () => {
   for (const cmd of ['gh release create v1.0.0', 'gh repo delete owner/repo --yes']) assert.match(denied(bash(cmd)), /HARD STOP.*gh-release/s, cmd);
 });
 
+test('another repository is handed off, not changed from here; scratch space stays free', () => {
+  const lib = path.join(tmp, 'lib'), libFile = path.join(lib, 'src', 'x.js');
+  put(libFile, 'module.exports = 1;\n');
+  execFileSync('git', ['init', '-q'], { cwd: lib });
+  for (const out of [
+    edit(libFile, 'module.exports = 1;', 'module.exports = 2;'), tool('Write', { file_path: path.join(lib, 'src', 'new.js'), content: 'x' }),
+    bash('echo 2 > ../lib/src/x.js'), bash("cd ../lib && sed -i 's/1/2/' src/x.js"), bash('cd ../lib && git commit -am wip'), bash('git -C ../lib add -A'),
+    pwsh("Set-Location ../lib; Set-Content src/x.js '2'"),
+  ]) assert.match(denied(out), /HARD STOP.*other-repo.*handoffs/s);
+  assert.match(denied(bash('cd ../lib && claude -p "/handyman:handyman do what the handoff says"')), /HARD STOP.*handoff-run/s, 'running a session there needs the user\'s go-ahead');
+  for (const cmd of ['cd ../lib && npm test', 'git -C ../lib log --oneline -3', 'cat ../lib/src/x.js', 'claude -p "summarise src"']) assert.strictEqual(denied(bash(cmd)), '', cmd);
+  assert.strictEqual(denied(tool('Write', { file_path: path.join(tmp, 'scratch', 'notes.txt'), content: 'x' })), '', 'a folder that is not a repository is scratch space');
+  const cfg = path.join(tmp, 'cfg');                      // a Claude config folder kept in git: memory and plans are written there
+  put(path.join(cfg, 'settings.json'), '{}');
+  execFileSync('git', ['init', '-q'], { cwd: cfg });
+  const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ session_id: SID, hook_event_name: 'PreToolUse', cwd: proj, tool_name: 'Write', tool_input: { file_path: path.join(cfg, 'projects', 'p', 'memory', 'm.md'), content: 'x' } }), encoding: 'utf8', env: { ...process.env, CLAUDE_PLUGIN_DATA: data, CLAUDE_CONFIG_DIR: cfg } });
+  assert.ok(!/other-repo/.test(r.stdout), 'the Claude config folder is not another repository');
+  writeRun({ auth: '- `handoff-run`: "you may run handyman in ../lib"' });
+  assert.strictEqual(denied(bash('cd ../lib && claude -p "/handyman:handyman do what the handoff says"')), '');
+  assert.match(denied(edit(libFile, 'module.exports = 1;', 'module.exports = 2;')), /other-repo/, 'a run there does not open edits from here');
+  writeRun({ auth: '- `other-repo`: "edit ../lib directly, it is a one-line fix"' });
+  assert.strictEqual(denied(edit(libFile, 'module.exports = 1;', 'module.exports = 2;')), '');
+  writeRun();
+});
+
 test('wake-up timers are refused during a run; ending a loop is not', () => {
   assert.match(denied(tool('ScheduleWakeup', { delaySeconds: 1200, prompt: '<<autonomous-loop-dynamic>>', reason: 'fallback' })), /no wake-up timers/);
   assert.strictEqual(tool('ScheduleWakeup', { stop: true }), null);
@@ -710,7 +735,7 @@ test('the after-compaction reminder covers every section of the skill', () => {
   const SECTIONS = {
     '## 0. Take the brief (before anything else)': 'before the run arms: nothing to remind',
     '## 1. Arm the run (first change you make)': 'Re-read the run file',
-    '## 2. Decide by gravity': ['decide what you are confident of', 'hard-stop actions', 'course:'],
+    '## 2. Decide by gravity': ['decide what you are confident of', 'hard-stop actions', 'course:', 'another repository'],
     '### Gravity check (yardstick changes)': 'need the gravity check',
     '### Make it work, not look like it works': 'never fake a pass',
     '## 3. Work the loop': 'verify before ticking a box',

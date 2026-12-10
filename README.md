@@ -169,6 +169,11 @@ configs are included. A change another session made is logged as `not mine`.
   publishing, forced merges, `gh release create`,
   `terraform apply`, `kubectl delete`, cloud deploys (`aws cloudformation deploy`,
   `cdk deploy`, `gcloud run deploy`) and similar. Dry runs and read-only commands pass.
+- Another git repository is not changed from the run's session: edits, shell writes and
+  git commands that change it are denied (label `other-repo`), and so is starting a
+  `claude` session there without your go-ahead (label `handoff-run`). Reading it is free,
+  and so is a folder that is not a repository. Its own CLAUDE.md, settings and checks
+  load only in a session started there, and the audit covers only the run's own repository.
 - `ScheduleWakeup` is denied: the session is woken when a subagent or background command
   finishes, and a timer left behind would fire after the run is over. A self-paced `/loop`
   in the same session therefore ends while a run is armed.
