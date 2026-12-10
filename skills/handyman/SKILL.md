@@ -261,8 +261,16 @@ enough that a fresh agent could continue from it alone.
 
 ## 4. When stuck, change strategy
 
-The same failure twice from the same approach means the approach is wrong. Do not repeat
-it, and do not hand the problem back to the user yet. Escalate in this order:
+Some failures are walls that no change of yours can move: the network refuses (a firewall,
+a proxy, a sandbox policy), a credential or account is missing or rejected, a service or
+hardware the work needs is not there. Retries, mirrors and other installers will not help.
+On the first such failure, park it with the exact error and what the user must provide, and
+carry on with what does not depend on it. A failure that code or config in Scope could fix
+is not a wall.
+
+For anything else, the same failure twice from the same approach means the approach is
+wrong. Do not repeat it, and do not hand the problem back to the user yet. Escalate in this
+order:
 
 1. Re-read the actual error and the surrounding logs in full. Test the assumption you have
    not verified.

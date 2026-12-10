@@ -38,7 +38,9 @@ The first two tiers are doctrine (the skill). The last two are also enforced by 
 It looks past the problem in front of it. Before anything costly, such as a long run or
 asking you to spend hours on something, it runs a cheap smoke test and puts the output
 through its real use. After a fix it looks for where else the same cause lives. Before it
-calls the work done, it asks why you might find the result useless later.
+calls the work done, it asks why you might find the result useless later. A wall no code
+change can move (a network that refuses, a missing credential) is parked on the first try,
+not fought with retries and workarounds.
 
 The agent commits each verified matter on its own (one fix per commit, a yardstick change
 always alone), so every step can be read and reverted by itself. It never amends, rebases
