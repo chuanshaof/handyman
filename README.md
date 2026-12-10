@@ -216,7 +216,7 @@ CONTRIBUTING.md, SECURITY.md      how to contribute; how to report a vulnerabili
 ## Cost
 
 On a small task Handyman costs about twice as much as the bare task ($0.65 against $0.33 in
-the evals): the skill (7,345 tokens: the input-token difference between `claude -p` with and without its text) plus the run file, commits and report. On a long
+the evals): the skill (7,786 tokens: the input-token difference between `claude -p` with and without its text) plus the run file, commits and report. On a long
 task it should cost less than working with a human in the loop. Each time you come back and
 send a message after the prompt cache has expired (1 hour on a subscription, 5 minutes on
 an API key), the whole conversation, 130k-300k tokens in real runs, is written to the cache
