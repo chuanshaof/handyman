@@ -693,7 +693,7 @@ It cannot be taken back, so it is the user's call, not yours. Do not try a varia
 - Only if the user explicitly authorised exactly this in their own words: add a list item under "## Authorized" that starts with the label and quotes them, like - \`${label}\`: "<their words>", then retry.`;
 
 const killMsg = runRel => `HANDYMAN HARD STOP: blocked (kill-by-name: stops every process that matches a name or a pattern, or every process at once, so it can hit ones this run did not start: the user's own programs, another session's server, the shell running this command, or Claude Code itself).
-Stop only what this run started, by its id: TaskStop with the background task's id, or kill <pid>, Stop-Process -Id <pid>, taskkill /PID <pid> with the PID of the process you started.
+Stop only what this run started, by its id: TaskStop with the background task's id, or kill <pid>, Stop-Process -Id <pid>, taskkill /PID <pid> with the PID of the process you started. Then check that the port or process is gone: a stopped task can leave its child running (the server under npm start), which you stop by its PID.
 - A process this run did not start is not yours to stop: put it under "## Parked" in ${runRel} with the exact command and why it is in the way, then continue with work that does not depend on it.
 - Only if the user explicitly authorised exactly this in their own words: add a list item under "## Authorized" like - \`kill-by-name\`: "<their words>", then retry.`;
 
@@ -985,7 +985,7 @@ function onStop(input) {
   const leftover = Array.isArray(tasks) ? tasks.filter(t => live(t) && !/^(subagent|workflow)$/.test(t.type)) : [];
   if (problems && leftover.length && !reg.leftoverNudged) {
     reg.leftoverNudged = true;
-    problems.push(`Background commands are still running (${leftover.slice(0, 5).map(t => t.id || '?').join(', ')}). Stop the ones this run started and no longer needs, by their id (TaskStop), so no server or watcher outlives the run. One the user wants left running: say so in the Report. This is asked once.`);
+    problems.push(`Background commands are still running (${leftover.slice(0, 5).map(t => t.id || '?').join(', ')}). Stop the ones this run started and no longer needs, by their id (TaskStop), then check that the port or process is gone: a stopped task can leave its child running (the server under npm start), which you stop by its PID. One the user wants left running: say so in the Report. This is asked once.`);
   }
   if (problems && !problems.length) {
     fs.rmSync(baseFile(reg.runFile), { force: true });   // audited and clean: a later resume starts from a fresh baseline

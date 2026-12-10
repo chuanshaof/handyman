@@ -216,7 +216,7 @@ CONTRIBUTING.md, SECURITY.md      how to contribute; how to report a vulnerabili
 ## Cost
 
 On a small task Handyman costs about twice as much as the bare task ($0.65 against $0.33 in
-the evals): the skill (7,786 tokens: the input-token difference between `claude -p` with and without its text) plus the run file, commits and report. On a long
+the evals): the skill (7,812 tokens: the input-token difference between `claude -p` with and without its text) plus the run file, commits and report. On a long
 task it should cost less than working with a human in the loop. Each time you come back and
 send a message after the prompt cache has expired (1 hour on a subscription, 5 minutes on
 an API key), the whole conversation, 130k-300k tokens in real runs, is written to the cache
@@ -267,6 +267,9 @@ has expired, and compares the total cost, would settle it. Contributions welcome
 - `waiting` sleeps for as long as any background task is alive. A dev server that never
   exits keeps the session asleep until you return. The agent is told to stop its servers
   before it waits; the hook does not check that.
+- The hook sees only the background tasks Claude Code tracks. Stopping a task can leave its
+  child running (on Windows, the server under `npm start` survives `TaskStop`); the agent
+  is told to check the port and stop the child by its PID, and the hook cannot see it.
 - `CronCreate` is not gated; only `ScheduleWakeup` is.
 - Claude Code itself ends a turn after 8 consecutive blocked stops with no tool call in
   between. Handyman's own cap is `max_stops` in the run file (default 50); when it is spent

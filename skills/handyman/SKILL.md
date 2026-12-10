@@ -307,7 +307,8 @@ recommendation, then continue with the other items.
   stop once you no longer need them: all of them before `done` or `blocked`, and before
   `waiting` every one the job you wait on does not need, because a waiting run sleeps while
   any of them is alive. Stop them by task id (TaskStop) or PID, never by name or pattern
-  (`pkill`, `killall`, `taskkill /IM`): that hits processes that are not yours.
+  (`pkill`, `killall`, `taskkill /IM`): that hits processes that are not yours. Then check
+  that the port or process is gone: a stopped task can leave its child running.
 - **A denied tool call** is information. A handyman gate says what it needs (a ledger entry,
   the user's quoted authorisation, or parking): do that. Any other denial: find another way
   inside the rules, or park it. Never hunt for a variant of the command that slips through.
