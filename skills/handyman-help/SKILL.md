@@ -38,7 +38,7 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
   Hooks      Stop          turn cannot end while the run is active; "done" and "blocked"
                            are audited against the commit the run started from
              PreToolUse    blocks unlogged check changes, hard-stop commands
-                           and wake-up timers
+                           (killing processes by name too) and wake-up timers
              UserPrompt    /handyman-stop always releases the loop
              SessionStart  re-injects the run after compaction or resume
              /clear        releases the run; /handyman resume picks it up again

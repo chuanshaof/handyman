@@ -152,7 +152,9 @@ configs are included. A change another session made is logged as `not mine`.
 - Hard-stop commands are denied unless the agent can quote your explicit authorisation
   under `## Authorized`: force-push, `reset --hard`, `git clean -f`, discarding all
   changes, discarding changes that were uncommitted before the run, `git stash drop`,
-  deleting branches, broad `rm -rf`, publishing, forced merges, `gh release create`,
+  deleting branches, broad `rm -rf`, stopping processes by name or pattern instead of by id
+  (`pkill`, `killall`, `taskkill /IM`, `Stop-Process -Name`, `pgrep ... | xargs kill`),
+  publishing, forced merges, `gh release create`,
   `terraform apply`, `kubectl delete`, cloud deploys (`aws cloudformation deploy`,
   `cdk deploy`, `gcloud run deploy`) and similar. Dry runs and read-only commands pass.
 - `ScheduleWakeup` is denied: the session is woken when a subagent or background command

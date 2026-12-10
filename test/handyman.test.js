@@ -338,6 +338,29 @@ test('shell routes around the gate are caught; hard stops are refused', () => {
   assert.strictEqual(bash('git push origin fix-add'), null);
 });
 
+test('stopping processes by name or pattern is a hard stop; by id it is free', () => {
+  for (const cmd of [
+    'pkill -f vite', 'pkill node', 'killall node', 'pgrep -f "npm run dev" | xargs kill', 'kill $(pgrep node)', 'kill -9 `pidof node`',
+    "ps aux | grep vite | awk '{print $2}' | xargs kill -9", 'kill -9 -1', 'taskkill /F /IM node.exe', 'taskkill //F //IM node.exe',
+    'cmd /c "taskkill /IM node.exe /F"', 'powershell -Command "Stop-Process -Name node -Force"', `wmic process where "name='node.exe'" delete`,
+  ]) assert.match(denied(bash(cmd)), /HARD STOP.*kill-by-name/s, cmd);
+  for (const cmd of [
+    'Stop-Process -Name node -Force', 'Get-Process node | Stop-Process', 'gps node -ErrorAction SilentlyContinue | kill', 'kill -Name node', 'spps -n node',
+    'ps node | Stop-Process -Force', `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Invoke-CimMethod -MethodName Terminate`,
+  ]) assert.match(denied(pwsh(cmd)), /HARD STOP.*kill-by-name/s, cmd);
+  assert.match(denied(bash('pkill -f vite')), /TaskStop with the background task's id/, 'the denial names the way that is allowed');
+  for (const cmd of [
+    'kill 12345', 'kill -9 $SERVER_PID', 'kill %1', 'kill $(cat .dev.pid)', 'lsof -ti:3000 | xargs kill', 'ps -p 1234 && kill 1234', 'taskkill /F /T /PID 1234',
+    'pgrep -f vite', 'ps aux | grep vite', 'git commit -m "stop using pkill -f in scripts"', 'grep -rn "killall" docs/',
+  ]) assert.strictEqual(bash(cmd), null, cmd);
+  for (const cmd of ['Stop-Process -Id 1234 -Force', 'Get-Process -Id 1234 | Stop-Process', 'Get-Process node', 'kill 1234', 'Stop-Process -Id (Get-NetTCPConnection -LocalPort 3000).OwningProcess']) {
+    assert.strictEqual(pwsh(cmd), null, cmd);
+  }
+  writeRun({ auth: '- `kill-by-name`: "kill every node process when you are done"' });
+  assert.strictEqual(denied(bash('pkill node')), '', 'the user\'s quoted words open it');
+  writeRun();
+});
+
 test('commands are read through comments, continuations, wrappers and nested shells', () => {
   for (const cmd of [
     "# don't lose work\ngit reset --hard HEAD~1", 'git push \\\n  --force origin main', 'if ! git diff --quiet; then git reset --hard; fi',

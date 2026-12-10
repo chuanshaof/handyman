@@ -514,7 +514,7 @@ function commands(cmd, ps, depth = 0) {
   const out = [];
   for (const seg of segments(cmd, ps)) {
     const w = shellWords(seg, ps), i = w.findIndex(x => /^(-l?c|-Command|\/c)$/i.test(x));
-    out.push({ u: unquoted(seg, ps), w });
+    out.push({ u: unquoted(seg, ps), w, ps });
     const shell = i > 0 && w[i + 1] && w.slice(0, i).map(x => x.split(/[\\/]/).pop()).find(x => NESTED.test(x));
     if (shell && depth < 3) out.push(...commands(w.slice(i + 1).join(' '), /^(pwsh|powershell)/i.test(shell), depth + 1));
   }
@@ -607,6 +607,30 @@ const SHELL_PARK = [
   ['infra-change', c => INFRA(c.u) && !dry(c), 'changes live infrastructure'],
 ];
 
+// Stopping processes picked by name or pattern, or every process at once (kill -1), can hit
+// ones the run did not start: the user's programs, another session's server, the shell running
+// the command, or Claude Code itself. Stopping by id is free. Read over the whole line, because
+// the name lookup and the kill are often two commands: "pgrep -f vite | xargs kill".
+const PKILL_CMD = V(String.raw`(pkill|killall)(\s|$)`);
+const KILL_CMD = V(String.raw`kill(\s|$)`);
+const STOP_PROC = V(String.raw`(Stop-Process|spps)(\s|$)`, 'i');
+const TASKKILL_CMD = V(String.raw`taskkill(\.exe)?(\s|$)`, 'i');
+const LOOKUP = V(String.raw`(pgrep|pidof|tasklist(\.exe)?|Get-Process|gps)(\s|$)`, 'i');
+const PS_LIST = V(String.raw`ps(\s|$)`);
+const FILTER = V(String.raw`(grep|egrep|fgrep|findstr|Select-String|sls|Where-Object|where|\?)(\s|$)`, 'i');
+const BY_NAME = /^-(n|na|nam|name|processname)(:.*)?$/i;           // PowerShell takes any unambiguous prefix
+function killsByName(cs) {
+  const kills = c => KILL_CMD(c.u) || STOP_PROC(c.u) || TASKKILL_CMD(c.u) || /\b(Invoke-CimMethod|Remove-CimInstance|Remove-WmiObject)\b/i.test(c.u);
+  const byId = c => has(c, /^-(i|id)(:.*)?$/i);
+  const lookup = c => ((LOOKUP(c.u) || (PS_LIST(c.u) && (c.ps || cs.some(f => FILTER(f.u))))) && !byId(c)) || /\bWin32_Process\b/i.test(c.u);
+  return cs.some(c => PKILL_CMD(c.u)
+    || (TASKKILL_CMD(c.u) && has(c, /^(\/\/?|-)(im|fi)$/i))
+    || ((STOP_PROC(c.u) || (c.ps && KILL_CMD(c.u))) && has(c, BY_NAME))
+    || (KILL_CMD(c.u) && !c.ps && c.w.length > 2 && c.w[c.w.length - 1] === '-1')
+    || /^\s*wmic\b.*\bprocess\b.*\b(delete|terminate)\b/i.test(c.u))
+    || (cs.some(kills) && cs.some(lookup));
+}
+
 // git checkout/restore of a path that already had uncommitted changes when the run was armed.
 function discardsOld(c, at, reg) {
   if (!reg.root || !RESTORE(c.u) || indexOnly(c)) return false;
@@ -667,6 +691,11 @@ const parkMsg = (label, why, runRel) => `HANDYMAN HARD STOP: blocked (${label}: 
 It cannot be taken back, so it is the user's call, not yours. Do not try a variant or a workaround.
 - Park it: add it under "## Parked" in ${runRel} with the exact command, why it is needed and your recommendation. Then continue with work that does not depend on it. You may also ask the user now if you choose to.
 - Only if the user explicitly authorised exactly this in their own words: add a list item under "## Authorized" that starts with the label and quotes them, like - \`${label}\`: "<their words>", then retry.`;
+
+const killMsg = runRel => `HANDYMAN HARD STOP: blocked (kill-by-name: stops every process that matches a name or a pattern, or every process at once, so it can hit ones this run did not start: the user's own programs, another session's server, the shell running this command, or Claude Code itself).
+Stop only what this run started, by its id: TaskStop with the background task's id, or kill <pid>, Stop-Process -Id <pid>, taskkill /PID <pid> with the PID of the process you started.
+- A process this run did not start is not yours to stop: put it under "## Parked" in ${runRel} with the exact command and why it is in the way, then continue with work that does not depend on it.
+- Only if the user explicitly authorised exactly this in their own words: add a list item under "## Authorized" like - \`kill-by-name\`: "<their words>", then retry.`;
 
 const MERGE_NOTE = 'HANDYMAN: a merge is yours to make when it is clean: no conflicts, checks passing, nothing that causes issues. If you have not looked yet, look first (gh pr checks, gh pr view --json mergeable,mergeStateStatus). If it conflicts or checks fail, do not force it: back out (git merge --abort), then park it or ask, unless resolving the conflicts is the task itself.';
 
@@ -753,7 +782,9 @@ function judgeCommand(cmd, cwd, run, runRel, reg, ps) {
   const authorized = subjectsOf(run, 'authori'), ledger = subjectsOf(run, 'yardstick');
   let dir = cwd;
   const at = w => absPath(dir, w);
-  for (const c of commands(cmd, ps)) {
+  const cs = commands(cmd, ps);
+  if (killsByName(cs) && !authorized.includes('kill-by-name')) return killMsg(runRel);
+  for (const c of cs) {
     if (/^[({]*(cd|pushd|Set-Location|sl)$/i.test(c.w[0] || '') && c.w[1] && !isRedir(c.w[1])) {
       // "cd $(git rev-parse --show-toplevel)" goes to the top of the repository; any other computed target is unknown
       if (!/[$`]/.test(c.w[1])) dir = at(c.w[1]); else if (/show-toplevel/.test(cmd) && reg.root) dir = reg.root;
