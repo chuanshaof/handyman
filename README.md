@@ -31,7 +31,7 @@ Handyman sorts every decision by its gravity instead of asking about all of them
 | Routine | Reversible, in scope, one sensible option | Does it |
 | Judgment call | Design choice, ambiguous requirement, which hypothesis first | Takes its own recommendation, logs one line. A call later work builds on (a data format, a schema, a public API) takes the option easiest to change later and is reported first |
 | Yardstick | Editing existing tests, expected values, tolerances, timeouts, seeds, skips, lint or type suppressions, CI config, health checks and probes | Must show the check is wrong and not the code, get an independent skeptic's verdict, and log it before the edit is allowed |
-| Hard stop | Force-push, `reset --hard`, deleting data, publishing, deploying, forcing a merge | Parks it with a recommendation (or asks) and keeps working on the rest |
+| Hard stop | Force-push, `reset --hard`, deleting data, publishing, deploying, forcing a merge, changing another repository | Parks it with a recommendation (or asks) and keeps working on the rest |
 
 The first two tiers are doctrine (the skill). The last two are also enforced by hooks.
 
@@ -41,6 +41,14 @@ through its real use. After a fix it looks for where else the same cause lives. 
 calls the work done, it asks why you might find the result useless later. A wall no code
 change can move (a network that refuses, a missing credential) is parked on the first try,
 not fought with retries and workarounds.
+
+Work that another repository must do (a library the project uses, say) is never done from
+the run's own session, where that repository's CLAUDE.md, settings and checks do not apply.
+The agent writes it up as a handoff in `.handyman/handoffs/`. If you said yes in the brief,
+it starts a handyman run in that repository with `claude -p`, under that repository's own
+rules, and checks the joined result before ticking anything. Otherwise the handoff is parked
+for you. A folder Claude Code was never told to trust loads none of its CLAUDE.md, without
+an error, so the agent counts the other run only if it names that repository's file.
 
 The agent commits each verified matter on its own (one fix per commit, a yardstick change
 always alone), so every step can be read and reverted by itself. It never amends, rebases
@@ -216,7 +224,7 @@ CONTRIBUTING.md, SECURITY.md      how to contribute; how to report a vulnerabili
 ## Cost
 
 On a small task Handyman costs about twice as much as the bare task ($0.65 against $0.33 in
-the evals): the skill (7,812 tokens: the input-token difference between `claude -p` with and without its text) plus the run file, commits and report. On a long
+the evals): the skill (8,057 tokens: the input-token difference between `claude -p` with and without its text) plus the run file, commits and report. On a long
 task it should cost less than working with a human in the loop. Each time you come back and
 send a message after the prompt cache has expired (1 hour on a subscription, 5 minutes on
 an API key), the whole conversation, 130k-300k tokens in real runs, is written to the cache

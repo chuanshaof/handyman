@@ -31,6 +31,8 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
              rules, a task with no checkable outcome, a choice later work builds
              on (data format, schema, public API). Later only for surprises.
   Walls      blocked network, missing credential: parked on the first try
+  Other repo never changed from this session: a handoff file, run there by
+             handyman in its own session if you allowed it, parked if not
   Foresight  before anything costly: a cheap smoke test through its real use;
              after a fix: where else the cause lives; before done: useless later?
   Allowed    merging when the merge is clean

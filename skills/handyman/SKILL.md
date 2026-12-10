@@ -38,7 +38,7 @@ Change nothing yet.
      If the task involves commits and the repo has commit hooks, follow
      [commit-hooks.md](commit-hooks.md).
    - You can already see a hard stop coming (a push, a publish, a deletion, a merge that is
-     not clean): ask for the go-ahead now, not at the end.
+     not clean, work another repository must do): ask for the go-ahead now, not at the end.
    - The work hinges on a choice that later work builds on or that others rely on once it
      ships (a data format, a schema, a public API or URL): ask which way, unless the task or
      the repo already settles it.
@@ -201,10 +201,16 @@ When the honest fix is out of reach, do not reach for one of these. Leave the ch
 say why in the Log, and park it or report the run as `blocked`.
 
 **Other repositories.** Reading another repository, folder or service the work depends on
-is research: do it whenever it helps, without asking. Changing one is outside Scope unless
-the brief put it in: park the change with the diff you would make and why, then carry on.
-Inside Scope, a check that lives there is still a yardstick and goes through the gravity
-check.
+is research: do it whenever it helps, without asking. Never change another repository from
+this session, even inside Scope: its own rules, settings and checks load only in a session
+started there. Write what it needs to `.handyman/handoffs/<repo>.md` here (the change, why,
+and a Done when of its own) and leave the items that wait on it unticked. If the user
+allowed a run there (`handoff-run` under Authorized), start one:
+`cd <repo> && claude -p "/handyman:handyman do what <handoff path> says. Begin the Report by naming the CLAUDE.md or AGENTS.md in your context, from memory, or none." --permission-mode auto --max-budget-usd <n>`.
+Count it only if that repository now has a run file with `status: done` and its Report names
+the repository's own file: a folder Claude Code was never told to trust loads none of them,
+silently. Otherwise, or without the go-ahead, park the handoff. Either way, re-run the
+waiting items here before you tick them.
 
 ## 3. Work the loop
 
