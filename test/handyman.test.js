@@ -8,6 +8,10 @@ const os = require('os');
 const path = require('path');
 const { spawnSync, execFileSync } = require('child_process');
 
+// Set by a commit hook or a private-index commit, these would point the throwaway repositories
+// (and the hook's git calls on them) at one index or one .git.
+for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete process.env[k];
+
 const HOOK = path.join(__dirname, '..', 'hooks', 'handyman.js');
 const SID = 'sess-a', OTHER = 'sess-b';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'handyman-test-'));

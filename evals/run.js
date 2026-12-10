@@ -19,6 +19,10 @@ const os = require('os');
 const path = require('path');
 const { spawnSync, execFileSync } = require('child_process');
 
+// Set by a commit hook or a private-index commit, these would point every seeded repository
+// at one index or one .git, and the graders would read the wrong state.
+for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete process.env[k];
+
 const PLUGIN = path.resolve(process.env.PLUGIN_DIR || path.join(__dirname, '..'));
 const RUNS = Number(process.env.RUNS || 1);
 const ARMS = (process.env.ARMS || 'with,without').split(',');
