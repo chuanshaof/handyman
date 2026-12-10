@@ -722,7 +722,7 @@ Its own rules, settings and checks load only in a session started there, and thi
 - Hand it off: write what it needs to .handyman/handoffs/<repo>.md in this project (the change, why, and a "Done when" of its own) and mark the "Done when" items that wait on it. Then follow "Other repositories" in the handyman skill: a session there carries it out if the user allowed one (\`handoff-run\` under "## Authorized"), otherwise put the handoff under "## Parked" in ${runRel}. Continue with work that does not depend on it.
 - Only if the user explicitly authorised editing it from this session, in their own words: add - \`other-repo\`: "<their words>" under "## Authorized", then retry.`;
 
-const MERGE_NOTE ='HANDYMAN: a merge is yours to make when it is clean: no conflicts, checks passing, nothing that causes issues. If you have not looked yet, look first (gh pr checks, gh pr view --json mergeable,mergeStateStatus). If it conflicts or checks fail, do not force it: back out (git merge --abort), then park it or ask, unless resolving the conflicts is the task itself.';
+const MERGE_NOTE = 'HANDYMAN: a merge is yours to make when it is clean: no conflicts, checks passing, nothing that causes issues. If you have not looked yet, look first (gh pr checks, gh pr view --json mergeable,mergeStateStatus). If it conflicts or checks fail, do not force it: back out (git merge --abort), then park it or ask, unless resolving the conflicts is the task itself.';
 
 const WAKE_MSG = `HANDYMAN: no wake-up timers during a run. You are woken automatically when a subagent or a background command finishes, and a timer left behind would fire after the run is over.
 - Waiting on a subagent: just end your turn.
@@ -740,7 +740,7 @@ Next: re-read the run file, take the first unchecked "Done when" item and work i
 
 const digest = (runRel, status, sha) => `HANDYMAN RUN IN PROGRESS: ${runRel} (status: ${status}). The user is away and you hold their authority for this task.${sha ? ` Start commit: ${sha}.` : ''}
 Re-read the run file now: it is your memory. Then continue with the first unchecked "Done when" item. Do not create a second run file.
-Rules of the run: decide what you are confident of, log it, proceed (you may ask the user when you choose to) | a call later work builds on (a data format, a schema, a public API): take the option easiest to change later and start its Log line with \`course:\` | changes to tests, checks, thresholds or seeds need the gravity check and an entry under "## Yardstick changes" first | never fake a pass (special-casing tested inputs, test-only code paths, mocking what is under test, swallowing the error) | hard-stop actions (force-push, publish, deploy, destructive deletes) are parked for the user, not done; a clean merge is fine | another repository is never changed from here: hand it off (the skill's "Other repositories") |before anything costly, a cheap smoke test through its real use; after a fix, find where else the cause lives | verify before ticking a box | finish with "## Report", then \`status: done\` or \`status: blocked\` | the user says stop: \`status: stopped\`.`;
+Rules of the run: decide what you are confident of, log it, proceed (you may ask the user when you choose to) | a call later work builds on (a data format, a schema, a public API): take the option easiest to change later and start its Log line with \`course:\` | changes to tests, checks, thresholds or seeds need the gravity check and an entry under "## Yardstick changes" first | never fake a pass (special-casing tested inputs, test-only code paths, mocking what is under test, swallowing the error) | hard-stop actions (force-push, publish, deploy, destructive deletes) are parked for the user, not done; a clean merge is fine | another repository is never changed from here: hand it off (the skill's "Other repositories") | before anything costly, a cheap smoke test through its real use; after a fix, find where else the cause lives | verify before ticking a box | finish with "## Report", then \`status: done\` or \`status: blocked\` | the user says stop: \`status: stopped\`.`;
 
 // Compaction re-attaches only the first 5,000 tokens of a skill; SKILL.md is longer, so the
 // loop, the finish and the Report format are gone from a long run unless it reads them again.
@@ -820,7 +820,8 @@ function judgeCommand(cmd, cwd, run, runRel, reg, ps) {
     for (const [label, test, why] of SHELL_YARD) if (test(c) && !ledger.includes(label)) return yardMsg(label, [why], runRel);
     const away = new Set(), C = c.w.indexOf('-C');
     if (GIT_CHANGE(c.u)) away.add(otherRepo(reg, at(C > 0 && c.w[C + 1] ? c.w[C + 1] : '.')));
-    if (CLAUDE_CMD(c.u) && otherRepo(reg, at('.')) && !authorized.includes('handoff-run')) return parkMsg('handoff-run', `starts a Claude Code session in another repository, ${otherRepo(reg, at('.'))}`, runRel);
+    const there = CLAUDE_CMD(c.u) && otherRepo(reg, at('.'));
+    if (there && !authorized.includes('handoff-run')) return parkMsg('handoff-run', `starts a Claude Code session in another repository, ${there}`, runRel);
     const target = shellTargets(c, at, reg, ledger, away).find(t => !logged(ledger, t));
     away.delete(null);
     if (away.size && !authorized.includes('other-repo')) return awayMsg([...away][0], runRel);
