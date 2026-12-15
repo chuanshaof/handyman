@@ -1089,6 +1089,13 @@ function onSessionStart(input) {
   emit({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: digest(runRel, run.status, reg.baseSha) + (input.source === 'compact' ? skillTail() : '') } });
 }
 
+// Claude Code lets the model load /handyman only when the user's message names it, mid-message
+// too: that load is the user's command, as much as one typed at the start of a message.
+function onPostTool(input) {
+  const sid = input.session_id, reg = loadReg(sid);
+  if (/^(handyman:)?handyman$/.test(String((input.tool_input || {}).skill || '')) && !(reg && reg.runFile)) saveReg(sid, { pendingAt: Date.now() });
+}
+
 function onSessionEnd(input) {
   const reg = input.reason === 'clear' && loadReg(input.session_id);
   if (reg && reg.runFile) clearRun(input.session_id, reg);
@@ -1096,7 +1103,7 @@ function onSessionEnd(input) {
 
 // --------------------------------------------------------------------- main
 
-const HANDLERS = { PreToolUse: onPreTool, Stop: onStop, UserPromptSubmit: onPrompt, SessionStart: onSessionStart, SessionEnd: onSessionEnd };
+const HANDLERS = { PreToolUse: onPreTool, PostToolUse: onPostTool, Stop: onStop, UserPromptSubmit: onPrompt, SessionStart: onSessionStart, SessionEnd: onSessionEnd };
 
 if (require.main === module) {
   let raw = '';

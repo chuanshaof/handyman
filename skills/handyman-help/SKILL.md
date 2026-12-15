@@ -48,6 +48,7 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
                            (killing processes by name too) and wake-up timers;
                            refuses the skeptic outside an armed run
              UserPrompt    /handyman-stop always releases the loop
+             PostToolUse   /handyman named mid-message counts as typed
              SessionStart  re-injects the run after compaction or resume
              /clear        releases the run; /handyman resume picks it up again
 

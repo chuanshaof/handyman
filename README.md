@@ -246,8 +246,8 @@ avoids most of those messages.
 With no run, an installed Handyman adds 261 input tokens to a session, for the skeptic's and
 `/handyman-stop`'s descriptions and the command names (`claude -p` on Haiku with and without
 `--plugin-dir`, 3 runs each, December 2026), and 47-65 ms each time a hook runs: on each
-prompt, at the end of each turn, and before each edit, command or subagent call (`claude
---debug hooks`, one Windows machine).
+prompt, at the end of each turn, before each edit, command or subagent call, and after each
+skill load (`claude --debug hooks`, one Windows machine).
 
 Measured on real long runs and found not worth doing:
 

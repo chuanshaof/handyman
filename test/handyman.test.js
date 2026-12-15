@@ -113,6 +113,18 @@ test('only a typed /handyman starts a run: a run file alone does not arm', () =>
   fs.rmSync(file);
 });
 
+test('/handyman named mid-message counts: Claude Code loads the skill only when the user names it', () => {
+  const s = 'sess-f', file = P('.handyman', 'named.md');
+  const loaded = skill => hook('PostToolUse', { tool_name: 'Skill', tool_input: { skill, args: 'go' }, tool_response: {} }, s);
+  assert.strictEqual(loaded('handyman:handyman-status'), null);
+  assert.strictEqual(loaded('pdf'), null);
+  assert.match(context(land(file, runFile({ session: s }), s)), /not armed/, 'another skill loading is not the command');
+  assert.strictEqual(loaded('handyman:handyman'), null, 'silent');
+  assert.match(context(land(file, runFile({ session: s }), s)), /HANDYMAN ARMED/);
+  say('/handyman-stop', s);
+  fs.rmSync(file);
+});
+
 test('arming: confirms, warns on prompting permission modes, hides .handyman from git', () => {
   const content = runFile();
   const out = hook('PreToolUse', { tool_name: 'Write', tool_input: { file_path: RUN, content }, permission_mode: 'default' });

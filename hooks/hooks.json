@@ -1,11 +1,19 @@
 {
-  "description": "Handyman: keeps an armed run going and audits it before release (Stop), gates changes to checks and irreversible commands, and keeps the skeptic to armed runs (PreToolUse), kill switch (UserPromptSubmit), survives compaction and resume (SessionStart), releases on /clear (SessionStart, SessionEnd). Every hook exits immediately unless this session has an armed run.",
+  "description": "Handyman: keeps an armed run going and audits it before release (Stop), gates changes to checks and irreversible commands, and keeps the skeptic to armed runs (PreToolUse), takes /handyman named mid-message as typed (PostToolUse), kill switch (UserPromptSubmit), survives compaction and resume (SessionStart), releases on /clear (SessionStart, SessionEnd). Every hook exits immediately unless this session has an armed run.",
   "hooks": {
     "PreToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|ScheduleWakeup|Agent|Task",
         "hooks": [
           { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/handyman.js"], "timeout": 15 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/handyman.js"], "timeout": 10 }
         ]
       }
     ],
