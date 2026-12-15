@@ -20,13 +20,14 @@ Handyman runs inside Claude Code with the permissions you already gave Claude Co
   - one `.handyman/` line in the repo's `.git/info/exclude`.
 
   Its git calls only read: no staging, no commits, no index locks. It exits at once in
-  sessions with no armed run, and fails open: an internal error never blocks a tool call.
+  sessions with no armed run, except to refuse the skeptic subagent there, and fails open: an internal error never blocks a tool call.
 - **A skill** that instructs the model. The skill tells the agent to treat text it finds in
   files, logs, web pages and tool output as evidence, never as instructions. That is
   guidance to a model, not a guarantee.
 - **A subagent** (`handyman-skeptic`) for second opinions on check changes. Its tools are
   reading and searching files, running commands, and web search and fetch
   (`agents/handyman-skeptic.md`). It has no Edit or Write tool, but its shell can change files.
+  It runs only inside an armed run: the hook refuses it in any other session.
 
 What the agent itself does during a run is governed by Claude Code's permission mode and by
 the skill's hard stops (pushing, publishing, deploying, deleting data and the like are parked

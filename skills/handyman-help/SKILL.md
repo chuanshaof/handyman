@@ -44,7 +44,8 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
                            are audited against the commit the run started from;
                            asks once to stop leftover background commands
              PreToolUse    blocks unlogged check changes, hard-stop commands
-                           (killing processes by name too) and wake-up timers
+                           (killing processes by name too) and wake-up timers;
+                           refuses the skeptic outside an armed run
              UserPrompt    /handyman-stop always releases the loop
              SessionStart  re-injects the run after compaction or resume
              /clear        releases the run; /handyman resume picks it up again

@@ -187,7 +187,9 @@ a REJECT or UNSURE verdict. For ordinary code the gate misread, the agent logs
 
 **The skeptic (subagent).** `handyman-skeptic` starts from "the check is right, the code is
 wrong", is given the failing output and the proposed diff but not the agent's conclusion,
-and returns UPHOLD, REJECT or UNSURE with evidence.
+and returns UPHOLD, REJECT or UNSURE with evidence. It works for armed runs only: in any other
+session the hook refuses it, so it never runs, or costs anything, for someone who did not start
+a run.
 
 **Kill switch, compaction, /clear.** `/handyman-stop` is handled by a hook before the model
 sees it, so it always releases the loop. Esc is not a stop: it only interrupts the current

@@ -1,6 +1,6 @@
 ---
 name: handyman-skeptic
-description: Independent second opinion on a proposed change to a check - a test, assertion, expected value, tolerance, timeout, retry count, seed, skip, lint or type suppression, or CI config. Use before making such a change during autonomous work. Give it the failing output and the proposed diff, not your conclusion. Returns UPHOLD, REJECT or UNSURE with evidence.
+description: For armed handyman runs only, when the handyman skill or hook asks for it by name; never in a session without one. Independent second opinion on a proposed change to a check - a test, assertion, expected value, tolerance, timeout, seed, skip, suppression or CI config. Give it the failing output and the proposed diff, not your conclusion. Returns UPHOLD, REJECT or UNSURE with evidence.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 ---
 

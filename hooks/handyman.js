@@ -838,6 +838,10 @@ function onPreTool(input) {
 
   // Gates stay up until the Stop hook releases the run: writing "status: done" does not lower them.
   const reg = loadReg(sid);
+  // The skeptic is listed in every session, but it is a run's tool: elsewhere it costs a user who never ran handyman.
+  if (/^(Agent|Task)$/.test(tool) && /^(handyman:)?handyman-skeptic$/.test(String(ti.subagent_type || ''))) {
+    return reg && reg.runFile ? undefined : deny('HANDYMAN: handyman-skeptic serves an armed handyman run only, and this session has none. Weigh the change yourself, or use another agent.');
+  }
   if (!reg || !reg.runFile) return;
   let run;
   try { run = parseRun(fs.readFileSync(reg.runFile, 'utf8')); } catch { return; }

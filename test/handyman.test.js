@@ -114,6 +114,16 @@ test('another session is unaffected', () => {
   assert.strictEqual(tool('Edit', { file_path: TEST, old_string: 'assert add(2, 2) == 4', new_string: 'x' }, OTHER), null);
 });
 
+test('the skeptic works only inside an armed run; other agents are untouched', () => {
+  const agent = (subagent_type, sid) => tool('Agent', { subagent_type, description: 'second opinion', prompt: 'check this' }, sid);
+  assert.strictEqual(agent('handyman:handyman-skeptic'), null, 'armed: allowed');
+  assert.match(denied(agent('handyman:handyman-skeptic', OTHER)), /armed handyman run/);
+  assert.match(denied(agent('handyman-skeptic', OTHER)), /armed handyman run/, 'the bare name too');
+  assert.match(denied(tool('Task', { subagent_type: 'handyman:handyman-skeptic', prompt: 'x' }, OTHER)), /armed handyman run/, 'the older tool name too');
+  assert.strictEqual(agent('general-purpose', OTHER), null);
+  assert.strictEqual(agent('my-skeptic', OTHER), null, 'a skeptic of the user\'s own is not ours');
+});
+
 test('questions are not gated: the agent may ask when it chooses to', () => {
   assert.strictEqual(tool('AskUserQuestion', { questions: [] }), null);
   assert.match(stop().reason, /ask with the AskUserQuestion tool/, 'ending the turn is not a way to ask');
