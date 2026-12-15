@@ -13,7 +13,7 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
 
   /handyman <task>           start a run; works until verifiably done, decides what it can
   /handyman                  same, for the task already under discussion
-  /handyman resume [file]    pick a run back up (after answering what it parked)
+  /handyman resume [file]    pick a stopped run back up; a blocked one needs only your answer
   /handyman-status [file]    progress, yardstick changes, parked items, report
   /handyman-stop             release the loop now (also: "stop handyman")
 
@@ -47,7 +47,8 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
              PreToolUse    blocks unlogged check changes, hard-stop commands
                            (killing processes by name too) and wake-up timers;
                            refuses the skeptic outside an armed run
-             UserPrompt    /handyman-stop always releases the loop
+             UserPrompt    /handyman-stop always releases the loop; a blocked run
+                           is named to Claude with your next message
              PostToolUse   /handyman named mid-message counts as typed
              SessionStart  re-injects the run after compaction or resume
              /clear        releases the run; /handyman resume picks it up again

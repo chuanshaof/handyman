@@ -101,6 +101,16 @@ const saveBase = reg => writeJson(baseFile(reg.runFile), Object.fromEntries(BASE
 function dropReg(sid) {
   for (const f of [regFile(sid), ...['edit', 'run', 'budget', 'made'].map(k => markFile(sid, k))]) fs.rmSync(f, { force: true });
 }
+// A blocked run waits for the user's answer with its gates down. Picked back up, it is armed for
+// a new leg: the wait spent none of its stops or time budget.
+const unpark = (sid, reg) => saveReg(sid, Object.assign(reg, { parked: false, stops: 0, armedAt: Date.now() }));
+// The user's /handyman stands until a run file arms it. A run waiting blocked gives way to it.
+function standing(sid, reg) {
+  if (reg && reg.runFile && !reg.parked) return false;
+  dropReg(sid);
+  saveReg(sid, { pendingAt: Date.now() });
+  return true;
+}
 
 // Marks are separate files so parallel tool calls never race on the registry JSON.
 function mark(sid, kind, note = '') {
@@ -782,7 +792,9 @@ function onRunFile(input, file) {
   }
   if (run.session !== sid) return refuse(`The run file frontmatter must contain \`session: ${sid}\` (found: ${run.session || 'nothing'}).`);
   // A run starts from the user's own /handyman (or /handyman resume), never from the model alone.
-  if (!reg) return refuse('Only the user starts a run, by typing /handyman (or /handyman resume <file>), and none is waiting in this session. This is not a hook problem: do not follow the skill on discipline alone. Work as a normal session, or ask the user to type the command.');
+  if (!reg || (reg.parked && !known)) return refuse('Only the user starts a run, by typing /handyman (or /handyman resume <file>), and this session has no such command pending. This is not a hook problem: do not follow the skill on discipline alone. Work as a normal session, or ask the user to type the command.');
+  const resumed = known && reg.parked;
+  if (resumed) unpark(sid, reg);
 
   const next = known ? reg : { sid, runFile: file, project: norm(path.dirname(path.dirname(file))), armedAt: Date.now(), stops: 0 };
   if (!known) baseline(next, reg, run);
@@ -791,7 +803,7 @@ function onRunFile(input, file) {
   if (snap) next.doneWhen = goals;
   saveReg(sid, next);
   if (snap || !known) saveBase(next);
-  if (known) return;
+  if (known && !resumed) return;
 
   const out = { additionalContext: `HANDYMAN ARMED: ${relTo(next.project, file)} (max_stops ${run.maxStops}). Your turn will not end until the status is done, blocked or stopped. Print the brief in six lines or fewer and start working.${next.baseSha ? ` Start commit: ${next.baseSha}.` : ''}` };
   if (!next.baseSha) out.additionalContext += '\nNo git baseline here (not a repository, or no commits yet), so the final audit is off and only the edit gates watch the checks. Say so in the Report.';
@@ -840,13 +852,15 @@ function onPreTool(input) {
 
   // Gates stay up until the Stop hook releases the run: writing "status: done" does not lower them.
   const reg = loadReg(sid);
+  let run;
+  try { if (reg && reg.runFile) run = parseRun(fs.readFileSync(reg.runFile, 'utf8')); } catch { /* gone: nothing to gate */ }
+  // A run waiting blocked is armed again once anything sets another status, a shell command too.
+  if (run && reg.parked) { if (run.status === 'blocked' || run.session !== sid) run = null; else unpark(sid, reg); }
   // The skeptic is listed in every session, but it is a run's tool: elsewhere it costs a user who never ran handyman.
   if (/^(Agent|Task)$/.test(tool) && /^(handyman:)?handyman-skeptic$/.test(String(ti.subagent_type || ''))) {
-    return reg && reg.runFile ? undefined : deny('HANDYMAN: handyman-skeptic serves an armed handyman run only, and this session has none. Weigh the change yourself, or use another agent.');
+    return run ? undefined : deny('HANDYMAN: handyman-skeptic serves an armed handyman run only, and this session has none. Weigh the change yourself, or use another agent.');
   }
-  if (!reg || !reg.runFile) return;
-  let run;
-  try { run = parseRun(fs.readFileSync(reg.runFile, 'utf8')); } catch { return; }
+  if (!run) return;
   const runRel = relTo(reg.project, reg.runFile);
   const notes = [];
 
@@ -1002,6 +1016,7 @@ function onStop(input) {
   let run;
   try { run = parseRun(fs.readFileSync(reg.runFile, 'utf8')); } catch { return release(`handyman: run file ${runRel} is gone, loop released without a report`); }
   if (run.session && run.session !== sid) return release(`handyman: ${runRel} now names another session, loop released here`);
+  if (reg.parked) { if (run.status === 'blocked') return; unpark(sid, reg); }
 
   const ledger = entries(run, 'yardstick'), misreads = ledger.filter(i => /false positive/i.test(i)).length;
   const tally = `yardstick changes: ${ledger.length - misreads}${misreads ? `, gate misreads: ${misreads}` : ''}, parked: ${NONE.test(section(run, 'parked')) ? 0 : items(section(run, 'parked')).length || (section(run, 'parked').trim() ? 1 : 0)}`;
@@ -1028,8 +1043,12 @@ function onStop(input) {
     problems.push(`Background commands are still running (${leftover.slice(0, 5).map(t => t.id || '?').join(', ')}). Stop the ones this run started and no longer needs, by their id (TaskStop), then check that the port or process is gone: a stopped task can leave its child running (the server under npm start), which you stop by its PID. One the user wants left running: say so in the Report. This is asked once.`);
   }
   if (problems && !problems.length) {
-    fs.rmSync(baseFile(reg.runFile), { force: true });   // audited and clean: a later resume starts from a fresh baseline
-    return release(`handyman: ${run.status}: ${runRel} (${tally}, blocked stops: ${reg.stops || 0}${unlogged() ? '' : `, ${audit()}`})`);
+    fs.rmSync(baseFile(reg.runFile), { force: true });   // audited and clean: a run picked up by a new /handyman starts from a fresh baseline
+    const msg = `handyman: ${run.status}: ${runRel} (${tally}, blocked stops: ${reg.stops || 0}${unlogged() ? '' : `, ${audit()}`})`;
+    if (run.status === 'done') return release(msg);
+    // Blocked waits on the user: the session keeps the run, quiet, until their answer picks it back up.
+    saveReg(sid, { ...reg, parked: true });
+    return emit({ systemMessage: `${msg}. It carries on when you answer what it parked; /handyman-stop ends it.` });
   }
 
   reg.stops = (reg.stops || 0) + 1;
@@ -1061,11 +1080,15 @@ function onPrompt(input) {
     setStatus(reg.runFile, 'stopped');
     return emit({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `HANDYMAN DISARMED by the user: ${relTo(reg.project, reg.runFile)} is now status: stopped and the loop is released. Do not continue the run.` } });
   }
-  if (/^\s*\/(handyman:)?handyman(\s|$)/i.test(prompt) && !(reg && reg.runFile)) return saveReg(sid, { pendingAt: Date.now() });
-  // A message during a run (often after Esc) does not end it: say so where the user will see it.
+  if (/^\s*\/(handyman:)?handyman(\s|$)/i.test(prompt) && standing(sid, reg)) return;
   if (!reg || !reg.runFile) return;
-  try { if (!LIVE.has(parseRun(fs.readFileSync(reg.runFile, 'utf8')).status)) return; } catch { return; }
-  emit({ systemMessage: `handyman: run still active (${relTo(reg.project, reg.runFile)}): it carries on after this message. /handyman-stop ends it.` });
+  let run;
+  try { run = parseRun(fs.readFileSync(reg.runFile, 'utf8')); } catch { return; }
+  const runRel = relTo(reg.project, reg.runFile);
+  // This message may be the answer a blocked run waits for. Claude judges that; the hook names the run.
+  if (reg.parked) return run.status === 'blocked' && run.session === sid ? emit({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `HANDYMAN: ${runRel} is blocked on the user's answers. If this message answers what it parked, or says to carry on, set its status: active and continue the run; otherwise leave it.` } }) : undefined;
+  // A message during a run (often after Esc) does not end it: say so where the user will see it.
+  if (LIVE.has(run.status)) emit({ systemMessage: `handyman: run still active (${runRel}): it carries on after this message. /handyman-stop ends it.` });
 }
 
 // /clear ends the run. Some versions keep the session id across it (SessionStart sees the
@@ -1080,7 +1103,7 @@ function onSessionStart(input) {
   if (!reg || !reg.runFile) return;
   let run;
   try { run = parseRun(fs.readFileSync(reg.runFile, 'utf8')); } catch { return dropReg(sid); }
-  if (!LIVE.has(run.status)) return;
+  if (!LIVE.has(run.status)) { if (input.source === 'clear') dropReg(sid); return; }   // a run waiting blocked lets go too
   const runRel = relTo(reg.project, reg.runFile);
   if (input.source === 'clear') {
     clearRun(sid, reg);
@@ -1092,8 +1115,7 @@ function onSessionStart(input) {
 // Claude Code lets the model load /handyman only when the user's message names it, mid-message
 // too: that load is the user's command, as much as one typed at the start of a message.
 function onPostTool(input) {
-  const sid = input.session_id, reg = loadReg(sid);
-  if (/^(handyman:)?handyman$/.test(String((input.tool_input || {}).skill || '')) && !(reg && reg.runFile)) saveReg(sid, { pendingAt: Date.now() });
+  if (/^(handyman:)?handyman$/.test(String((input.tool_input || {}).skill || ''))) standing(input.session_id, loadReg(input.session_id));
 }
 
 function onSessionEnd(input) {

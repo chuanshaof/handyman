@@ -22,8 +22,9 @@ at [`CONTRIBUTING.md`](CONTRIBUTING.md). What the plugin may touch is in
   - a skill sets `disable-model-invocation: true`. Only `/handyman-stop` stays open, so a user
     can end a run in their own words, and outside a run it changes nothing;
   - an agent has no such switch: the hook refuses it outside an armed run;
-  - the hook arms a run only after a typed `/handyman`, and outside a run it only refuses
-    those agents.
+  - the hook arms a run only after a typed `/handyman`. A run blocked on the user's answer is
+    still theirs and arms again when picked back up. Outside a run the hook only refuses those
+    agents.
 
   `test/handyman.test.js` fails for a skill or agent without its lock. When what a session lists
   changes, re-measure the idle cost in the README's `Cost` section.

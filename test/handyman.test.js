@@ -125,6 +125,38 @@ test('/handyman named mid-message counts: Claude Code loads the skill only when 
   fs.rmSync(file);
 });
 
+test('a blocked run waits for the user: their answer picks it back up, whatever tool flips it', () => {
+  const s = 'sess-g', file = P('.handyman', 'parked.md'), other = P('.handyman', 'other.md'), reg = path.join(data, `${s}.json`);
+  const run = over => runFile({ session: s, extra: 'budget_minutes: 30\n', ...over });
+  const BLOCKED = { status: 'blocked', parked: '- May I change the test? Recommendation: yes.', report: 'Outcome: blocked on one question.' };
+  const park = () => { land(file, run(BLOCKED), s); return stop({}, s); };
+  const unblock = () => context(tool('Edit', { file_path: file, old_string: 'status: blocked', new_string: 'status: active' }, s));
+  const weaken = () => tool('Edit', { file_path: TEST, old_string: 'assert add(2, 2) == 4', new_string: 'assert add(2, 2) == 0' }, s);
+  say('/handyman fix the add bug', s);
+  land(file, run(), s);
+  assert.match(park().systemMessage, /handyman: blocked.*parked: 1.*carries on when you answer/, 'the user learns how it goes on');
+  assert.strictEqual(stop({}, s), null, 'released once, then quiet');
+  assert.strictEqual(weaken(), null, 'no gates while it waits');
+  assert.match(denied(tool('Agent', { subagent_type: 'handyman:handyman-skeptic', prompt: 'x' }, s)), /armed handyman run only/);
+  assert.match(context(land(other, runFile({ session: s }), s)), /not armed/, 'a waiting run is no licence for a new one');
+  assert.match(context(say('yes, change it', s)), /parked\.md is blocked on the user's answers.*status: active/);
+  assert.match(unblock(), /HANDYMAN ARMED/, 'picked back up by Edit');
+  put(file, run());
+  assert.strictEqual(stop({}, s).decision, 'block', 'and the loop is back');
+
+  park();
+  fs.writeFileSync(reg, JSON.stringify({ ...JSON.parse(fs.readFileSync(reg, 'utf8')), armedAt: Date.now() - 31 * 60000 }));
+  put(file, run());                                     // picked back up by a shell command: no Edit for the hook to see
+  assert.match(denied(weaken()), /GRAVITY GATE/, 'gated again after a shell write');
+  assert.doesNotMatch(context(tool('Bash', { command: 'ls' }, s)), /time budget/, 'the wait spent none of the time budget');
+
+  park();
+  hook('SessionStart', { source: 'clear' }, s);
+  assert.strictEqual(say('yes, change it', s), null, '/clear lets go of a waiting run too');
+  assert.match(unblock(), /not armed/);
+  fs.rmSync(file); fs.rmSync(other);
+});
+
 test('arming: confirms, warns on prompting permission modes, hides .handyman from git', () => {
   const content = runFile();
   const out = hook('PreToolUse', { tool_name: 'Write', tool_input: { file_path: RUN, content }, permission_mode: 'default' });

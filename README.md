@@ -89,7 +89,7 @@ will sit there until you come back; Handyman warns you about this when a run sta
 | Command | What it does |
 |---|---|
 | `/handyman <task>` | Start a run. `/handyman` alone takes the task already under discussion. |
-| `/handyman resume [file]` | Pick a run back up, for example after you answered what it parked. |
+| `/handyman resume [file]` | Pick a stopped run back up, or one from another session. A blocked run needs only your answer. |
 | `/handyman-status [file]` | Progress, yardstick changes, parked items, report. |
 | `/handyman-stop` | Release the loop now. Typing `stop handyman` works too. |
 | `/handyman-help` | Reference card. |
