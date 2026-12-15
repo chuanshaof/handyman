@@ -94,9 +94,10 @@ will sit there until you come back; Handyman warns you about this when a run sta
 | `/handyman-stop` | Release the loop now. Typing `stop handyman` works too. |
 | `/handyman-help` | Reference card. |
 
-Only you start a run: Claude never loads `/handyman`, `/handyman-status` or `/handyman-help` on
-its own, and their text stays out of a session until you type one. `/handyman-stop` is the
-exception, so that "that's enough, I'm back" in your own words still ends a run.
+Only you start a run: the hook arms one only after you type `/handyman`, and Claude never loads
+`/handyman`, `/handyman-status` or `/handyman-help` on its own, so their text stays out of a
+session until you type one. `/handyman-stop` is the exception, so that "that's enough, I'm
+back" in your own words still ends a run.
 
 If you gave a time limit ("spend at most two hours"), the agent records it as
 `budget_minutes` and is told to wrap up once it is spent.

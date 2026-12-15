@@ -44,13 +44,16 @@ function runFile(over = {}) {
   const o = { status: 'active', session: SID, done: '- [ ] `pytest` passes', yard: '', auth: '', parked: '', report: '', extra: '', ...over };
   return `---\nstatus: ${o.status}\nsession: ${o.session}\nmax_stops: ${o.maxStops || 50}\n${o.extra}---\n# Fix add\n\n## Goal\nMake add work.\n\n## Done when\n${o.done}\n\n## Assumptions\n\n## Authorized\n<!-- quote the user here: force-push reset-hard publish -->\n${o.auth}\n\n## Log\n\n## Yardstick changes\n${o.yard}\n\n## Parked\n${o.parked}\n\n## Report\n${o.report}\n`;
 }
-// Write a run file the way the agent does: the hook sees the Write first, then it lands on disk.
+// Write a file the way the agent does: the hook sees the Write first, then it lands on disk.
 function land(file, content, sid) {
   const out = tool('Write', { file_path: file, content }, sid);
   put(file, content);
   return out;
 }
-const writeRun = (over, sid) => land(RUN, runFile(over), sid);
+// A new run starts the way it does for real: the user types /handyman, then the agent writes the
+// run file. Only typed when the session has neither a run nor a command on record.
+const onRecord = sid => fs.existsSync(path.join(data, `${sid || SID}.json`));
+const writeRun = (over, sid) => { if (!onRecord(sid)) say('/handyman', sid); return land(RUN, runFile(over), sid); };
 const DONE = { status: 'done', done: '- [x] `pytest` passes — 3 passed', report: 'Outcome: done. Evidence: pytest, 3 passed.' };
 const WEAK = 'def test_add():\n    pass\n';
 
@@ -89,6 +92,25 @@ test('a run file with the wrong session or an unknown status does not arm, and s
   assert.match(context(writeRun({ session: OTHER })), /not armed.*session: sess-a/);
   assert.match(context(writeRun({ status: 'in_progress' })), /not armed.*must be one of active/);
   assert.strictEqual(stop(), null);
+});
+
+test('only a typed /handyman starts a run: a run file alone does not arm', () => {
+  const s = 'sess-e', file = P('.handyman', 'uninvited.md');
+  const flip = (from, to) => context(tool('Edit', { file_path: file, old_string: from, new_string: to }, s));
+  assert.match(context(land(file, runFile({ session: s }), s)), /not armed.*only the user starts a run/i);
+  assert.strictEqual(stop({}, s), null, 'nothing armed, nothing blocked');
+
+  say('/handyman fix the add bug', s);
+  assert.match(stop({}, s).reason, /nothing is armed/, 'typed, then waiting on the brief: reminded once');
+  assert.strictEqual(stop({}, s), null);
+  assert.match(flip('max_stops: 50', 'max_stops: 40'), /HANDYMAN ARMED/, 'the user answered the brief later: their command still stands');
+
+  say('/handyman-stop', s);
+  assert.match(flip('status: stopped', 'status: active'), /not armed/, 'after a stop, only the user picks the run up again');
+  say('/handyman resume', s);
+  assert.match(flip('status: stopped', 'status: active'), /HANDYMAN ARMED/);
+  say('/handyman-stop', s);
+  fs.rmSync(file);
 });
 
 test('arming: confirms, warns on prompting permission modes, hides .handyman from git', () => {
@@ -594,6 +616,7 @@ test('blocked needs parked items and a report, and is audited too', () => {
 
 test('list formats: numbered items, a "Done-when" heading, report sub-headings, parked prose', () => {
   const alt = over => runFile(over).replace('## Done when', '## Done-when');
+  say('/handyman');
   land(RUN, alt({ done: '1. [ ] `pytest` passes' }));
   bash('true');
   land(RUN, alt({ ...DONE, done: '1. [x] `pytest` passes — 3 passed', report: '### Outcome\nDone and verified.\n\n## Evidence\npytest: 3 passed' }));
@@ -631,6 +654,7 @@ test('stop and resume keep the audit baseline', () => {
   writeRun();
   put(TEST, WEAK);                                                        // first leg, behind the hooks' back
   say('/handyman-stop');
+  say('/handyman resume');
   assert.match(context(tool('Edit', { file_path: RUN, old_string: 'status: stopped', new_string: 'status: active' })), /HANDYMAN ARMED/);
   bash('true');
   writeRun(DONE);
@@ -643,6 +667,7 @@ test('work that was uncommitted before the run: discarding it is a hard stop, an
   put(P('src', 'net.js'), 'const DEFAULT_TIMEOUT_MS = 75;\nmodule.exports = { DEFAULT_TIMEOUT_MS };\n');
   put(TEST, 'from src.calc import add\n\ndef test_add():\n    assert add(2, 2) == 5\n');
   const run = P('.handyman', 'dirty.md');
+  say('/handyman');
   assert.match(context(land(run, runFile())), /HANDYMAN ARMED/);
   assert.match(denied(bash('git checkout -- src/net.js')), /HARD STOP.*discard-changes/s);
   assert.match(denied(bash('git restore src/')), /discard-changes/);
@@ -661,6 +686,7 @@ test('without git: armed with no baseline, says so, and still knows its own file
   const call = (name, tool_input) => hook('PreToolUse', { tool_name: name, tool_input, cwd: dir }, sid);
   const write = (file, content) => { const out = call('Write', { file_path: file, content }); put(file, content); return out; };
   put(old, 'def test_old():\n    assert f() == 1\n');
+  say('/handyman', sid);
   assert.match(context(write(path.join(dir, '.handyman', 'x.md'), runFile({ session: sid }))), /No git baseline/);
   assert.match(denied(call('Edit', { file_path: old, old_string: 'assert f() == 1', new_string: 'assert f() == 2' })), /GRAVITY GATE/);
   assert.strictEqual(write(mine, 'def test_mine():\n    assert g() == 1\n'), null);
@@ -671,6 +697,7 @@ test('without git: armed with no baseline, says so, and still knows its own file
 });
 
 test('a run file written with a relative path still arms', () => {
+  say('/handyman', 'sess-d');
   assert.match(context(tool('Write', { file_path: '.handyman/rel.md', content: runFile({ session: 'sess-d' }) }, 'sess-d')), /HANDYMAN ARMED/);
   say('/handyman-stop', 'sess-d');
 });
@@ -729,6 +756,7 @@ test('compaction and resume re-inject the run; /clear releases it under either s
 
 test('resuming by Edit re-arms; a broken hook input fails open', () => {
   put(RUN, runFile({ status: 'blocked', session: OTHER }));
+  say('/handyman resume');
   tool('Edit', { file_path: RUN, old_string: `status: blocked\nsession: ${OTHER}`, new_string: `status: active\nsession: ${SID}` });
   put(RUN, runFile());
   assert.strictEqual(stop().decision, 'block');

@@ -781,6 +781,8 @@ function onRunFile(input, file) {
     return;
   }
   if (run.session !== sid) return refuse(`The run file frontmatter must contain \`session: ${sid}\` (found: ${run.session || 'nothing'}).`);
+  // A run starts from the user's own /handyman (or /handyman resume), never from the model alone.
+  if (!reg) return refuse('Only the user starts a run, by typing /handyman (or /handyman resume <file>), and none is waiting in this session. This is not a hook problem: do not follow the skill on discipline alone. Work as a normal session, or ask the user to type the command.');
 
   const next = known ? reg : { sid, runFile: file, project: norm(path.dirname(path.dirname(file))), armedAt: Date.now(), stops: 0 };
   if (!known) baseline(next, reg, run);
@@ -991,7 +993,8 @@ function onStop(input) {
   const sid = input.session_id, reg = loadReg(sid);
   if (!reg) return;
   if (!reg.runFile) {            // "/handyman" was typed but no run file ever appeared: one reminder, then let go
-    dropReg(sid);
+    if (reg.reminded) return;
+    saveReg(sid, { ...reg, reminded: true });   // the command stands: the user may answer the brief later
     return block('HANDYMAN: /handyman was called but no run file was written, so nothing is armed. If there is a task: write the run file now (step 1 of the handyman skill: .handyman/<slug>.md with status: active and this session id), then start the work. If you are waiting for the user to answer your questions from the brief, or there is genuinely nothing to run, say so and end your turn.');
   }
   const runRel = relTo(reg.project, reg.runFile);
