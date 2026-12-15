@@ -1,6 +1,7 @@
 ---
 name: handyman-status
-description: Show where handyman runs stand - status, Done-when progress, yardstick changes, parked items and the report. Use for "/handyman-status", "handyman status", "what did the handyman do", "how is the run going", "what did it park", "show the run report".
+description: Show where handyman runs stand - status, Done-when progress, yardstick changes, parked items and the report. Type /handyman-status.
+disable-model-invocation: true
 argument-hint: "[run file]"
 ---
 

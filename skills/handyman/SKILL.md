@@ -1,6 +1,7 @@
 ---
 name: handyman
-description: Work a task autonomously until it is verifiably done while the user is away. Loops, investigates, fixes and verifies without checking in on every step. Decides by gravity. Confident, reversible calls are made and logged; changes to tests, checks, thresholds or seeds need evidence and a second opinion first; irreversible actions are parked for the user. Use when the user says "handyman", "take it from here", "loop on this", "figure it out and fix it yourself", "work on this autonomously", "don't ask me, just handle it", "keep going until it's done", or invokes /handyman.
+description: Work a task autonomously until it is verifiably done while the user is away. Loops, investigates, fixes and verifies without checking in on every step. Decides by gravity. Confident, reversible calls are made and logged; changes to tests, checks, thresholds or seeds need evidence and a second opinion first; irreversible actions are parked for the user. Starts only when the user types /handyman.
+disable-model-invocation: true
 argument-hint: "[task] | resume [run file]   (no task = carry on with what we were doing)"
 ---
 

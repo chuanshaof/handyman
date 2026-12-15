@@ -94,6 +94,10 @@ will sit there until you come back; Handyman warns you about this when a run sta
 | `/handyman-stop` | Release the loop now. Typing `stop handyman` works too. |
 | `/handyman-help` | Reference card. |
 
+Only you start a run: Claude never loads `/handyman`, `/handyman-status` or `/handyman-help` on
+its own, and their text stays out of a session until you type one. `/handyman-stop` is the
+exception, so that "that's enough, I'm back" in your own words still ends a run.
+
 If you gave a time limit ("spend at most two hours"), the agent records it as
 `budget_minutes` and is told to wrap up once it is spent.
 
@@ -237,6 +241,10 @@ send a message after the prompt cache has expired (1 hour on a subscription, 5 m
 an API key), the whole conversation, 130k-300k tokens in real runs, is written to the cache
 again. Asking everything up front and reporting so that you need not ask "what happened?"
 avoids most of those messages.
+
+With no run, an installed Handyman adds 261 input tokens to a session: the skeptic's and
+`/handyman-stop`'s descriptions and the command names (`claude -p` on Haiku with and without
+`--plugin-dir`, 3 runs each, December 2026).
 
 Measured on real long runs and found not worth doing:
 

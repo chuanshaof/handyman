@@ -1,6 +1,7 @@
 ---
 name: handyman-help
-description: Quick reference for the handyman plugin - commands, run statuses, gravity tiers and what the hooks enforce. Use for "/handyman-help", "handyman help", "how do I use handyman".
+description: Quick reference for the handyman plugin - commands, run statuses, gravity tiers and what the hooks enforce. Type /handyman-help.
+disable-model-invocation: true
 ---
 
 Print this card as is, then stop.
