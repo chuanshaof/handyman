@@ -243,9 +243,11 @@ an API key), the whole conversation, 130k-300k tokens in real runs, is written t
 again. Asking everything up front and reporting so that you need not ask "what happened?"
 avoids most of those messages.
 
-With no run, an installed Handyman adds 261 input tokens to a session: the skeptic's and
+With no run, an installed Handyman adds 261 input tokens to a session, for the skeptic's and
 `/handyman-stop`'s descriptions and the command names (`claude -p` on Haiku with and without
-`--plugin-dir`, 3 runs each, December 2026).
+`--plugin-dir`, 3 runs each, December 2026), and 47-65 ms each time a hook runs: on each
+prompt, at the end of each turn, and before each edit, command or subagent call (`claude
+--debug hooks`, one Windows machine).
 
 Measured on real long runs and found not worth doing:
 

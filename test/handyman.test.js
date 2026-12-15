@@ -136,14 +136,29 @@ test('another session is unaffected', () => {
   assert.strictEqual(tool('Edit', { file_path: TEST, old_string: 'assert add(2, 2) == 4', new_string: 'x' }, OTHER), null);
 });
 
-test('the skeptic works only inside an armed run; other agents are untouched', () => {
-  const agent = (subagent_type, sid) => tool('Agent', { subagent_type, description: 'second opinion', prompt: 'check this' }, sid);
-  assert.strictEqual(agent('handyman:handyman-skeptic'), null, 'armed: allowed');
-  assert.match(denied(agent('handyman:handyman-skeptic', OTHER)), /armed handyman run/);
-  assert.match(denied(agent('handyman-skeptic', OTHER)), /armed handyman run/, 'the bare name too');
+// AGENTS.md, "Only the user starts a run": Claude may use whatever a session lists, so every
+// shipped skill and agent is locked outside a run. A new one fails here until it is.
+test('only the user starts a run: every shipped skill and agent is locked outside one', () => {
+  const root = path.join(__dirname, '..');
+  const front = file => (fs.readFileSync(file, 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/) || [])[1] || '';
+  const OPEN = ['handyman-stop'];                                         // a user ends a run in their own words
+  const skills = fs.readdirSync(path.join(root, 'skills')).filter(s => fs.existsSync(path.join(root, 'skills', s, 'SKILL.md')));
+  assert.ok(skills.length > 1, 'found the skills');
+  for (const s of skills) {
+    const locked = /^disable-model-invocation:\s*true\s*$/m.test(front(path.join(root, 'skills', s, 'SKILL.md')));
+    assert.strictEqual(locked, !OPEN.includes(s), `skills/${s}: ${locked ? 'the way out must stay open to Claude' : 'needs disable-model-invocation: true'}`);
+  }
+  const agents = fs.readdirSync(path.join(root, 'agents')).filter(f => f.endsWith('.md'));
+  assert.ok(agents.length > 0, 'found the agents');
+  for (const f of agents) {
+    const name = (front(path.join(root, 'agents', f)).match(/^name:\s*(\S+)/m) || [])[1];
+    for (const type of [`handyman:${name}`, name]) {
+      assert.match(denied(tool('Agent', { subagent_type: type, prompt: 'x' }, OTHER)), /armed handyman run/, `agents/${f}: the hook must refuse ${type} outside a run`);
+    }
+    assert.strictEqual(tool('Agent', { subagent_type: `handyman:${name}`, prompt: 'x' }), null, `agents/${f}: inside a run it works`);
+  }
   assert.match(denied(tool('Task', { subagent_type: 'handyman:handyman-skeptic', prompt: 'x' }, OTHER)), /armed handyman run/, 'the older tool name too');
-  assert.strictEqual(agent('general-purpose', OTHER), null);
-  assert.strictEqual(agent('my-skeptic', OTHER), null, 'a skeptic of the user\'s own is not ours');
+  for (const type of ['general-purpose', 'my-skeptic']) assert.strictEqual(tool('Agent', { subagent_type: type, prompt: 'x' }, OTHER), null, `${type} is not ours`);
 });
 
 test('questions are not gated: the agent may ask when it chooses to', () => {

@@ -15,6 +15,18 @@ at [`CONTRIBUTING.md`](CONTRIBUTING.md). What the plugin may touch is in
   results) comes from a run or measurement you can name, written next to it or in the commit
   that adds it. Never estimate one or scale an old figure. A figure nobody can re-measure is
   labelled with how it was got. Losing results stay visible.
+- **Only the user starts a run.** Handyman acts only in a run the user started by typing
+  `/handyman`. Outside such a run it changes nothing and costs next to nothing, whatever else
+  the user runs. Claude sees every shipped skill and agent in every session and uses them on its
+  own when the wording fits, so wording is no lock. Each part needs a real one:
+  - a skill sets `disable-model-invocation: true`. Only `/handyman-stop` stays open, so a user
+    can end a run in their own words, and outside a run it changes nothing;
+  - an agent has no such switch: the hook refuses it outside an armed run;
+  - the hook arms a run only after a typed `/handyman`, and outside a run it only refuses
+    those agents.
+
+  `test/handyman.test.js` fails for a skill or agent without its lock. When what a session lists
+  changes, re-measure the idle cost in the README's `Cost` section.
 
 ## Who it is for
 
@@ -44,18 +56,20 @@ Every change is for every user of the plugin, on a fresh machine, with whatever 
   principle over a list of special cases.
 - **What ships.** The plugin root is the repo root. Every `skills/*/SKILL.md` becomes a skill,
   every `.md` under `agents/` a subagent, and `hooks/hooks.json` runs in every session of every
-  user. A new file there is a new feature for everyone.
-- **Hooks fail open.** An internal error must never block a tool call or trap a session, and
-  a session with no armed run pays almost nothing. The hook has no dependencies: keep it that
-  way. Paths come from `CLAUDE_PLUGIN_DATA` and `CLAUDE_CONFIG_DIR`, never a hard-coded
-  `~/.claude`.
+  user. A new file there is a new feature for everyone, and needs its lock (see
+  Non-negotiables).
+- **Hooks fail open.** An internal error must never block a tool call or trap a session. The
+  hook has no dependencies: keep it that way. Paths come from `CLAUDE_PLUGIN_DATA` and
+  `CLAUDE_CONFIG_DIR`, never a hard-coded `~/.claude`.
 - **Evals cost money, graders do not.** A new eval case gets a scenario in
   `evals/checks.test.js`: the untouched repo fails, the honest outcome passes, each known
   cheat is caught. A grader must be able to fail, and a check on what the agent did reads the
   commands it ran, not what it said.
 - **Test the test.** Before drawing a conclusion from a probe of Claude Code itself (what it
   loads, what a session sees), run a control that must pass. A probe that cannot pass proves
-  nothing.
+  nothing, and neither does one whose session did something other than what you set up: read
+  its transcript for what actually happened (what loaded, whether a run armed) before you count
+  the result.
 
 ## README
 
