@@ -1,6 +1,6 @@
 ---
 name: handyman-stop
-description: Stop the active handyman run in this session and release the loop. Use for "/handyman-stop", "stop handyman", "cancel the run", "call off the handyman", "stop looping", "that's enough, I'm back".
+description: Stop the active handyman run in this session and release the loop. Only while a handyman run is armed here, never for other jobs, builds or processes. Use for "/handyman-stop", "stop handyman", "cancel the run", "call off the handyman", "stop looping", "that's enough, I'm back".
 ---
 
 The user is ending the handyman run. Do not continue the task.
