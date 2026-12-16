@@ -792,7 +792,8 @@ function onRunFile(input, file) {
   }
   if (run.session !== sid) return refuse(`The run file frontmatter must contain \`session: ${sid}\` (found: ${run.session || 'nothing'}).`);
   // A run starts from the user's own /handyman (or /handyman resume), never from the model alone.
-  if (!reg || (reg.parked && !known)) return refuse('Only the user starts a run, by typing /handyman (or /handyman resume <file>), and this session has no such command pending. This is not a hook problem: do not follow the skill on discipline alone. Work as a normal session, or ask the user to type the command.');
+  // Denied, not just refused: a live run file nobody armed would sit on disk looking like a run.
+  if (!reg || (reg.parked && !known)) return deny('HANDYMAN: not armed. Only the user starts a run, by typing /handyman (or /handyman resume <file>), and this session has no such command pending. This is not a hook problem: do not write the run file another way or follow the skill on discipline alone. Work as a normal session, or ask the user to type the command.');
   const resumed = known && reg.parked;
   if (resumed) unpark(sid, reg);
 

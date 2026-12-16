@@ -22,8 +22,8 @@ Handyman runs inside Claude Code with the permissions you already gave Claude Co
   Its git calls only read: no staging, no commits, no index locks. It arms a run only after
   you type `/handyman` (or `/handyman resume`) in that session. A run blocked on your answers
   stays with the session: each message you send names it to Claude, and it arms again when
-  picked back up. In a session with no run the hook only records a `/handyman` you name and
-  refuses the skeptic subagent. It fails open: an internal error never blocks a tool call.
+  picked back up. In a session with no run the hook only records a `/handyman` you name, and
+  refuses the skeptic subagent and a run file you did not start. It fails open: an internal error never blocks a tool call.
 - **Skills** that instruct the model. Claude Code loads `/handyman`, `/handyman-status` and
   `/handyman-help` only when you type them (`disable-model-invocation`); Claude may load
   `/handyman-stop` itself, to end a run when you ask in your own words. The handyman skill

@@ -24,7 +24,7 @@ at [`CONTRIBUTING.md`](CONTRIBUTING.md). What the plugin may touch is in
   - an agent has no such switch: the hook refuses it outside an armed run;
   - the hook arms a run only after a typed `/handyman`. A run blocked on the user's answer is
     still theirs and arms again when picked back up. Outside a run the hook only refuses those
-    agents.
+    agents and a run file nobody started.
 
   `test/handyman.test.js` fails for a skill or agent without its lock. When what a session lists
   changes, re-measure the idle cost in the README's `Cost` section.

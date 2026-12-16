@@ -44,10 +44,10 @@ function runFile(over = {}) {
   const o = { status: 'active', session: SID, done: '- [ ] `pytest` passes', yard: '', auth: '', parked: '', report: '', extra: '', ...over };
   return `---\nstatus: ${o.status}\nsession: ${o.session}\nmax_stops: ${o.maxStops || 50}\n${o.extra}---\n# Fix add\n\n## Goal\nMake add work.\n\n## Done when\n${o.done}\n\n## Assumptions\n\n## Authorized\n<!-- quote the user here: force-push reset-hard publish -->\n${o.auth}\n\n## Log\n\n## Yardstick changes\n${o.yard}\n\n## Parked\n${o.parked}\n\n## Report\n${o.report}\n`;
 }
-// Write a file the way the agent does: the hook sees the Write first, then it lands on disk.
+// Write a file the way the agent does: the hook sees the Write first, then it lands on disk unless denied.
 function land(file, content, sid) {
   const out = tool('Write', { file_path: file, content }, sid);
-  put(file, content);
+  if (!denied(out)) put(file, content);
   return out;
 }
 // A new run starts the way it does for real: the user types /handyman, then the agent writes the
@@ -96,14 +96,15 @@ test('a run file with the wrong session or an unknown status does not arm, and s
 
 test('only a typed /handyman starts a run: a run file alone does not arm', () => {
   const s = 'sess-e', file = P('.handyman', 'uninvited.md');
-  const flip = (from, to) => context(tool('Edit', { file_path: file, old_string: from, new_string: to }, s));
-  assert.match(context(land(file, runFile({ session: s }), s)), /not armed.*only the user starts a run/i);
+  const flip = (from, to) => { const out = tool('Edit', { file_path: file, old_string: from, new_string: to }, s); return denied(out) || context(out); };
+  assert.match(denied(land(file, runFile({ session: s }), s)), /not armed.*only the user starts a run/i, 'blocked, so no run file is left behind');
+  assert.ok(!fs.existsSync(file));
   assert.strictEqual(stop({}, s), null, 'nothing armed, nothing blocked');
 
   say('/handyman fix the add bug', s);
   assert.match(stop({}, s).reason, /nothing is armed/, 'typed, then waiting on the brief: reminded once');
   assert.strictEqual(stop({}, s), null);
-  assert.match(flip('max_stops: 50', 'max_stops: 40'), /HANDYMAN ARMED/, 'the user answered the brief later: their command still stands');
+  assert.match(context(land(file, runFile({ session: s }), s)), /HANDYMAN ARMED/, 'the user answered the brief later: their command still stands');
 
   say('/handyman-stop', s);
   assert.match(flip('status: stopped', 'status: active'), /not armed/, 'after a stop, only the user picks the run up again');
@@ -118,7 +119,7 @@ test('/handyman named mid-message counts: Claude Code loads the skill only when 
   const loaded = skill => hook('PostToolUse', { tool_name: 'Skill', tool_input: { skill, args: 'go' }, tool_response: {} }, s);
   assert.strictEqual(loaded('handyman:handyman-status'), null);
   assert.strictEqual(loaded('pdf'), null);
-  assert.match(context(land(file, runFile({ session: s }), s)), /not armed/, 'another skill loading is not the command');
+  assert.match(denied(land(file, runFile({ session: s }), s)), /not armed/, 'another skill loading is not the command');
   assert.strictEqual(loaded('handyman:handyman'), null, 'silent');
   assert.match(context(land(file, runFile({ session: s }), s)), /HANDYMAN ARMED/);
   say('/handyman-stop', s);
@@ -138,7 +139,8 @@ test('a blocked run waits for the user: their answer picks it back up, whatever 
   assert.strictEqual(stop({}, s), null, 'released once, then quiet');
   assert.strictEqual(weaken(), null, 'no gates while it waits');
   assert.match(denied(tool('Agent', { subagent_type: 'handyman:handyman-skeptic', prompt: 'x' }, s)), /armed handyman run only/);
-  assert.match(context(land(other, runFile({ session: s }), s)), /not armed/, 'a waiting run is no licence for a new one');
+  assert.match(denied(land(other, runFile({ session: s }), s)), /not armed/, 'a waiting run is no licence for a new one');
+  assert.ok(!fs.existsSync(other));
   assert.match(context(say('yes, change it', s)), /parked\.md is blocked on the user's answers.*status: active/);
   assert.match(unblock(), /HANDYMAN ARMED/, 'picked back up by Edit');
   put(file, run());
@@ -153,8 +155,8 @@ test('a blocked run waits for the user: their answer picks it back up, whatever 
   park();
   hook('SessionStart', { source: 'clear' }, s);
   assert.strictEqual(say('yes, change it', s), null, '/clear lets go of a waiting run too');
-  assert.match(unblock(), /not armed/);
-  fs.rmSync(file); fs.rmSync(other);
+  assert.match(denied(tool('Edit', { file_path: file, old_string: 'status: blocked', new_string: 'status: active' }, s)), /not armed/, 'and stays blocked on disk');
+  fs.rmSync(file);
 });
 
 test('arming: confirms, warns on prompting permission modes, hides .handyman from git', () => {

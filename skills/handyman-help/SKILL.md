@@ -46,7 +46,7 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
                            asks once to stop leftover background commands
              PreToolUse    blocks unlogged check changes, hard-stop commands
                            (killing processes by name too) and wake-up timers;
-                           refuses the skeptic outside an armed run
+                           refuses the skeptic and run files outside an armed run
              UserPrompt    /handyman-stop always releases the loop; a blocked run
                            is named to Claude with your next message
              PostToolUse   /handyman named mid-message counts as typed

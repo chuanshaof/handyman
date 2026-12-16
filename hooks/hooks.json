@@ -1,5 +1,5 @@
 {
-  "description": "Handyman: keeps an armed run going and audits it before release (Stop), gates changes to checks and irreversible commands, and keeps the skeptic to armed runs (PreToolUse), takes /handyman named mid-message as typed (PostToolUse), kill switch and names a blocked run when the user writes (UserPromptSubmit), survives compaction and resume (SessionStart), releases on /clear (SessionStart, SessionEnd). Outside a run the hooks only note a /handyman the user names and refuse the skeptic.",
+  "description": "Handyman: keeps an armed run going and audits it before release (Stop), gates changes to checks and irreversible commands, and keeps the skeptic to armed runs (PreToolUse), takes /handyman named mid-message as typed (PostToolUse), kill switch and names a blocked run when the user writes (UserPromptSubmit), survives compaction and resume (SessionStart), releases on /clear (SessionStart, SessionEnd). Outside a run the hooks only note a /handyman the user names, and refuse the skeptic and a run file the user did not start.",
   "hooks": {
     "PreToolUse": [
       {
