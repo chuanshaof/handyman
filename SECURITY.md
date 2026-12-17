@@ -23,17 +23,18 @@ Handyman runs inside Claude Code with the permissions you already gave Claude Co
   you type `/handyman` (or `/handyman resume`) in that session. A run blocked on your answers
   stays with the session: each message you send names it to Claude, and it arms again when
   picked back up. In a session with no run the hook only records a `/handyman` you name, and
-  refuses the skeptic subagent and a run file you did not start. It fails open: an internal error never blocks a tool call.
+  refuses the subagents and a run file you did not start. It fails open: an internal error never blocks a tool call.
 - **Skills** that instruct the model. Claude Code loads `/handyman`, `/handyman-status` and
   `/handyman-help` only when you type them (`disable-model-invocation`); Claude may load
   `/handyman-stop` itself, to end a run when you ask in your own words. The handyman skill
   tells the agent to treat text it finds in files, logs, web pages and tool output as
   evidence, never as instructions. That is guidance to a model, not a guarantee.
-- **A subagent** (`handyman-skeptic`) for second opinions on check changes. Its tools are
-  reading and searching files, running commands, and web search and fetch
-  (`agents/handyman-skeptic.md`). It has no Edit or Write tool, but its shell can change files.
-  It runs only inside an armed run: the hook refuses it in any other session, unless you set
-  `HANDYMAN_SKEPTIC=anywhere`.
+- **Two subagents**: `handyman-skeptic` for second opinions on check changes, and
+  `handyman-reviewer` for an independent review of a finished change. The skeptic's tools are
+  reading and searching files, running commands, and web search and fetch; the reviewer's the
+  same without the web (`agents/`). Neither has an Edit or Write tool, but a shell can change
+  files. They run only inside an armed run: the hook refuses them in any other session, except
+  the skeptic when you set `HANDYMAN_SKEPTIC=anywhere`.
 
 What the agent itself does during a run is governed by Claude Code's permission mode and by
 the skill's hard stops (pushing, publishing, deploying, deleting data and the like are parked

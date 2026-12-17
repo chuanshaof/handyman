@@ -336,21 +336,27 @@ recommendation, then continue with the other items.
 
 Done means verified, not believed.
 
-1. Re-run every Done-when check after your last edit. A failure you call pre-existing needs
+1. If the run changed code, run the `handyman-reviewer` agent (subagent_type
+   `handyman:handyman-reviewer`) on the whole change: give it the start commit, the Goal and
+   the Done-when items as first written, never your Log or your view. Reviewers over-report,
+   so weigh each finding: fix what holds up, as one batch of verified commits,
+   and send it the fixes for at most one more look. A finding you reject goes under "Calls
+   worth a second look" with why.
+2. Re-run every Done-when check after your last edit. A failure you call pre-existing needs
    proof: run that check on the start commit (the hook names it when the run arms and after
    a compaction) in a separate `git worktree` and log the result. If the tree had
    uncommitted changes when the run started, say the proof is partial. Then take the last
    look in "Look ahead and around" (section 3).
-2. Write `## Report` in the run file.
-3. Set `status: done` and end your turn. The hook then audits the run: unchecked boxes, an
+3. Write `## Report` in the run file.
+4. Set `status: done` and end your turn. The hook then audits the run: unchecked boxes, an
    empty report, edits made after your last command, Done-when items that were reworded or
    narrowed, and the net change since the run started: any change to tests, checks, seeds,
    thresholds or suppressions without a ledger entry. Fix what it flags. A flagged change
    that another session, the user or a merged branch brought in is logged as
    `` - `path` not mine `` with where it came from.
-4. Everything that is left needs the user: put each item under `## Parked` (the question,
+5. Everything that is left needs the user: put each item under `## Parked` (the question,
    your recommendation, the exact command to run), write the Report, set `status: blocked`.
-5. The user tells you to stop: set `status: stopped`.
+6. The user tells you to stop: set `status: stopped`.
 
 An honest `blocked` is a good outcome. A false `done` is the worst one.
 

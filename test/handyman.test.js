@@ -213,6 +213,7 @@ test('only the user starts a run: every shipped skill and agent is locked outsid
     process.env.HANDYMAN_SKEPTIC = 'anywhere';
     assert.strictEqual(tool('Agent', { subagent_type: 'handyman:handyman-skeptic', prompt: 'x' }, OTHER), null, 'the user opted in to the skeptic outside runs');
     assert.strictEqual(tool('Agent', { subagent_type: 'handyman:handyman-skeptic', prompt: 'x' }), null, 'and inside a run it works as before');
+    assert.match(denied(tool('Agent', { subagent_type: 'handyman:handyman-reviewer', prompt: 'x' }, OTHER)), /armed handyman run/, 'the skeptic opt-in does not open the reviewer');
   } finally { delete process.env.HANDYMAN_SKEPTIC; }
 });
 

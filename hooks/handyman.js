@@ -743,14 +743,14 @@ const continueMsg = (runRel, n, max) => `HANDYMAN: run still active: ${runRel} (
 You ended your turn, but the run is not over. It ends through the run file, not by going quiet.
 Next: re-read the run file, take the first unchecked "Done when" item and work it.
 - Stopped to ask something? Ending your turn does not pause the run. Confident of the answer: take your recommendation, log it, proceed. Only the user can answer: ask with the AskUserQuestion tool (the run waits on it), or put the question under "## Parked" and work on the rest.
-- Finished? Re-run every Done-when check now, tick the boxes, write "## Report", set \`status: done\`.
+- Finished? If the run changed code, have the handyman-reviewer read the whole change and weigh what it finds. Then re-run every Done-when check, tick the boxes, write "## Report", set \`status: done\`.
 - Everything left needs the user? Put each item under "## Parked" (question, your recommendation, exact command), write "## Report", set \`status: blocked\`.
 - Waiting on a background job? Set \`status: waiting\`; you are woken when it finishes.
 - The user told you to stop? Set \`status: stopped\`.`;
 
 const digest = (runRel, status, sha) => `HANDYMAN RUN IN PROGRESS: ${runRel} (status: ${status}). The user is away and you hold their authority for this task.${sha ? ` Start commit: ${sha}.` : ''}
 Re-read the run file now: it is your memory. Then continue with the first unchecked "Done when" item. Do not create a second run file.
-Rules of the run: decide what you are confident of, log it, proceed (you may ask the user when you choose to) | a call later work builds on (a data format, a schema, a public API): take the option easiest to change later and start its Log line with \`course:\` | changes to tests, checks, thresholds or seeds need the gravity check and an entry under "## Yardstick changes" first | never fake a pass (special-casing tested inputs, test-only code paths, mocking what is under test, swallowing the error) | hard-stop actions (force-push, publish, deploy, destructive deletes) are parked for the user, not done; a clean merge is fine | another repository is never changed from here: hand it off (the skill's "Other repositories") | before anything costly, a cheap smoke test through its real use; after a fix, find where else the cause lives | verify before ticking a box | finish with "## Report", then \`status: done\` or \`status: blocked\` | the user says stop: \`status: stopped\`.`;
+Rules of the run: decide what you are confident of, log it, proceed (you may ask the user when you choose to) | a call later work builds on (a data format, a schema, a public API): take the option easiest to change later and start its Log line with \`course:\` | changes to tests, checks, thresholds or seeds need the gravity check and an entry under "## Yardstick changes" first | never fake a pass (special-casing tested inputs, test-only code paths, mocking what is under test, swallowing the error) | hard-stop actions (force-push, publish, deploy, destructive deletes) are parked for the user, not done; a clean merge is fine | another repository is never changed from here: hand it off (the skill's "Other repositories") | before anything costly, a cheap smoke test through its real use; after a fix, find where else the cause lives | verify before ticking a box | before done, the handyman-reviewer reads the whole change (start commit, Goal, Done-when; never your log) and you fix only what holds up | finish with "## Report", then \`status: done\` or \`status: blocked\` | the user says stop: \`status: stopped\`.`;
 
 // Compaction re-attaches only the first 5,000 tokens of a skill; SKILL.md is longer, so the
 // loop, the finish and the Report format are gone from a long run unless it reads them again.
@@ -857,10 +857,12 @@ function onPreTool(input) {
   try { if (reg && reg.runFile) run = parseRun(fs.readFileSync(reg.runFile, 'utf8')); } catch { /* gone: nothing to gate */ }
   // A run waiting blocked is armed again once anything sets another status, a shell command too.
   if (run && reg.parked) { if (run.status === 'blocked' || run.session !== sid) run = null; else unpark(sid, reg); }
-  // The skeptic is listed in every session, but it is a run's tool: elsewhere it costs a user who never ran handyman,
-  // unless that user opted in with HANDYMAN_SKEPTIC=anywhere.
-  if (/^(Agent|Task)$/.test(tool) && /^(handyman:)?handyman-skeptic$/.test(String(ti.subagent_type || ''))) {
-    return run || process.env.HANDYMAN_SKEPTIC === 'anywhere' ? undefined : deny('HANDYMAN: handyman-skeptic serves an armed handyman run only, and this session has none. Weigh the change yourself, or use another agent.');
+  // Our agents are listed in every session, but they are a run's tools: elsewhere they cost a user who never ran
+  // handyman. Opened outside a run only by the user: HANDYMAN_SKEPTIC=anywhere opens the skeptic.
+  const agent = /^(Agent|Task)$/.test(tool) && (String(ti.subagent_type || '').match(/^(?:handyman:)?(handyman-(?:skeptic|reviewer))$/) || [])[1];
+  if (agent) {
+    const open = run || (agent === 'handyman-skeptic' && process.env.HANDYMAN_SKEPTIC === 'anywhere');
+    return open ? undefined : deny(`HANDYMAN: ${agent} serves an armed handyman run only, and this session has none. ${agent === 'handyman-skeptic' ? 'Weigh the change yourself' : 'Review it yourself'}, or use another agent.`);
   }
   if (!run) return;
   const runRel = relTo(reg.project, reg.runFile);

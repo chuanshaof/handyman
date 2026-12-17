@@ -34,6 +34,8 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
   Walls      blocked network, missing credential: parked on the first try
   Other repo never changed from this session: a handoff file, run there by
              handyman in its own session if you allowed it, parked if not
+  Review     before done, an independent reviewer reads the whole change against
+             the goal; the run weighs each finding, fixes what holds up
   Foresight  before anything costly: a cheap smoke test through its real use;
              after a fix: where else the cause lives; before done: useless later?
   Allowed    merging when the merge is clean
@@ -46,7 +48,7 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
                            asks once to stop leftover background commands
              PreToolUse    blocks unlogged check changes, hard-stop commands
                            (killing processes by name too) and wake-up timers;
-                           refuses the skeptic and run files outside an armed run
+                           refuses the subagents and run files outside an armed run
                            (HANDYMAN_SKEPTIC=anywhere allows the skeptic everywhere)
              UserPrompt    /handyman-stop always releases the loop; a blocked run
                            is named to Claude with your next message

@@ -198,6 +198,13 @@ a run. To have it in every session, set `"env": { "HANDYMAN_SKEPTIC": "anywhere"
 `settings.json` and ask for `handyman:handyman-skeptic` in your CLAUDE.md before a check
 changes. Each call then costs what one costs in a run.
 
+**The reviewer (subagent).** Before `done`, `handyman-reviewer` reads the run's whole change
+in a fresh context. It is given the start commit, the goal and the Done-when items, never the
+agent's log, and reports requirements the diff does not meet, bugs shown with a failing case,
+repeated or dead code, and docs out of step. It changes nothing. A reviewer always finds
+something, so the agent weighs each finding, fixes what holds up and lists what it rejected
+under "Calls worth a second look". Like the skeptic, the hook refuses it outside a run.
+
 **Kill switch, compaction, /clear.** `/handyman-stop` is handled by a hook before the model
 sees it, so it always releases the loop. Esc is not a stop: it only interrupts the current
 step, and the run carries on after your next message, which is what you want when you step
@@ -226,6 +233,7 @@ skills/handyman/commit-hooks.md   read only when a repo has commit hooks: what t
 skills/handyman/gravity-check.md  read before a change to a check: the proof it needs (the hook's denial repeats it)
 skills/handyman-status, -stop, -help
 agents/handyman-skeptic.md        independent second opinion on check changes
+agents/handyman-reviewer.md       independent review of a run's finished change, before done
 hooks/hooks.json, handyman.js     the loop, the gates, the audit (no dependencies)
 test/handyman.test.js             node test/handyman.test.js
 evals/run.js                      end-to-end: real claude -p runs on seeded repos, with and without the plugin (costs money)
@@ -238,7 +246,7 @@ CONTRIBUTING.md, SECURITY.md      how to contribute; how to report a vulnerabili
 ## Cost
 
 On a small task Handyman costs about twice as much as the bare task ($0.65 against $0.33 in
-the evals): the skill (8,057 tokens: the input-token difference between `claude -p` with and without its text) plus the run file, commits and report. On a long
+the evals): the skill (8,156 tokens: the input-token difference between `claude -p` on Haiku with and without its text, December 2026) plus the run file, commits and report. On a long
 task it should cost less than working with a human in the loop. Each time you come back and
 send a message after the prompt cache has expired (1 hour on a subscription, 5 minutes on
 an API key), the whole conversation, 130k-300k tokens in real runs, is written to the cache
@@ -247,7 +255,8 @@ avoids most of those messages.
 
 With no run, an installed Handyman adds 297 input tokens to a session, for the skeptic's and
 `/handyman-stop`'s descriptions and the command names (`claude -p` on Haiku with and without
-`--plugin-dir`, 3 runs each, December 2026), and 47-65 ms each time a hook runs: on each
+`--plugin-dir`, 3 runs each, December 2026), plus 166 for the reviewer's description added since
+(this version against the one before it, same method), and 47-65 ms each time a hook runs: on each
 prompt, at the end of each turn, before each edit, command or subagent call, and after each
 skill load (`claude --debug hooks`, one Windows machine).
 
