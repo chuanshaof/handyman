@@ -1,6 +1,6 @@
 ---
 name: handyman-reviewer
-description: For armed handyman runs at the finish, when the handyman skill asks for it by name. Outside a run, only when the user's own instructions name it. Independent review of a finished change - give it the base commit, the goal and the requirements, not your reasoning. Reports requirements the change does not meet, bugs shown with a failing case, repeated or dead code, and docs out of step. Changes nothing.
+description: For armed handyman runs at the finish and for /handyman-cleanup, when the skill asks for it by name. Outside those, only when the user's own instructions name it. Independent review of a finished change - give it the base commit, the goal and the requirements, not your reasoning. Reports requirements the change does not meet, bugs shown with a failing case, repeated or dead code, and docs out of step. Changes nothing.
 tools: Read, Grep, Glob, Bash
 ---
 

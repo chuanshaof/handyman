@@ -217,6 +217,26 @@ test('only the user starts a run: every shipped skill and agent is locked outsid
   } finally { delete process.env.HANDYMAN_SKEPTIC; }
 });
 
+test('a typed /handyman-cleanup opens the reviewer, and only it, until the next message', () => {
+  const reviewer = sid => tool('Agent', { subagent_type: 'handyman:handyman-reviewer', prompt: 'x' }, sid);
+  const skeptic = sid => tool('Agent', { subagent_type: 'handyman:handyman-skeptic', prompt: 'x' }, sid);
+  assert.match(denied(reviewer(OTHER)), /typed only/, 'closed before the command');
+  say('please run handyman-cleanup later', OTHER);
+  assert.match(denied(reviewer(OTHER)), /typed only/, 'naming it in passing opens nothing');
+  say('/handyman-cleanup', OTHER);
+  assert.strictEqual(reviewer(OTHER), null, 'the typed command opens it');
+  assert.strictEqual(tool('Task', { subagent_type: 'handyman-reviewer', prompt: 'x' }, OTHER), null, 'under either tool name');
+  assert.match(denied(skeptic(OTHER)), /armed handyman run/, 'the skeptic stays closed');
+  assert.match(denied(reviewer('sess-c')), /typed only/, 'only in the session that typed it');
+  say('thanks', OTHER);
+  assert.match(denied(reviewer(OTHER)), /typed only/, 'the next message closes it');
+  hook('PostToolUse', { tool_name: 'Skill', tool_input: { skill: 'handyman:handyman-cleanup' } }, OTHER);
+  assert.strictEqual(reviewer(OTHER), null, 'named mid-message, the load counts as typed');
+  say('/handyman:handyman-cleanup abc123', OTHER);
+  assert.strictEqual(reviewer(OTHER), null, 'the namespaced spelling, with a base commit');
+  say('done', OTHER);
+});
+
 test('questions are not gated: the agent may ask when it chooses to', () => {
   assert.strictEqual(tool('AskUserQuestion', { questions: [] }), null);
   assert.match(stop().reason, /ask with the AskUserQuestion tool/, 'ending the turn is not a way to ask');

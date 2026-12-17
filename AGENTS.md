@@ -16,13 +16,15 @@ at [`CONTRIBUTING.md`](CONTRIBUTING.md). What the plugin may touch is in
   that adds it. Never estimate one or scale an old figure. A figure nobody can re-measure is
   labelled with how it was got. Losing results stay visible.
 - **Only the user starts a run.** Handyman acts only in a run the user started by typing
-  `/handyman`. Outside such a run it changes nothing and costs next to nothing, whatever else
+  `/handyman`, or in a one-pass command the user typed (`/handyman-cleanup`). Outside those it
+  changes nothing and costs next to nothing, whatever else
   the user runs. Claude sees every shipped skill and agent in every session and uses them on its
   own when the wording fits, so wording is no lock. Each part needs a real one:
   - a skill sets `disable-model-invocation: true`. Only `/handyman-stop` stays open, so a user
     can end a run in their own words, and outside a run it changes nothing;
   - an agent has no such switch: the hook refuses it outside an armed run. The user may opt in
-    to the skeptic everywhere (`HANDYMAN_SKEPTIC=anywhere`); nothing else opts in for them;
+    to the skeptic everywhere (`HANDYMAN_SKEPTIC=anywhere`), and a typed `/handyman-cleanup`
+    opens the reviewer until their next message; nothing else opts in for them;
   - the hook arms a run only after a typed `/handyman`. A run blocked on the user's answer is
     still theirs and arms again when picked back up. Outside a run the hook only refuses those
     agents and a run file nobody started.

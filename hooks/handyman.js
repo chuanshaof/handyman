@@ -858,11 +858,11 @@ function onPreTool(input) {
   // A run waiting blocked is armed again once anything sets another status, a shell command too.
   if (run && reg.parked) { if (run.status === 'blocked' || run.session !== sid) run = null; else unpark(sid, reg); }
   // Our agents are listed in every session, but they are a run's tools: elsewhere they cost a user who never ran
-  // handyman. Opened outside a run only by the user: HANDYMAN_SKEPTIC=anywhere opens the skeptic.
+  // handyman. Opened outside a run only by the user: HANDYMAN_SKEPTIC=anywhere, or a typed /handyman-cleanup.
   const agent = /^(Agent|Task)$/.test(tool) && (String(ti.subagent_type || '').match(/^(?:handyman:)?(handyman-(?:skeptic|reviewer))$/) || [])[1];
   if (agent) {
-    const open = run || (agent === 'handyman-skeptic' && process.env.HANDYMAN_SKEPTIC === 'anywhere');
-    return open ? undefined : deny(`HANDYMAN: ${agent} serves an armed handyman run only, and this session has none. ${agent === 'handyman-skeptic' ? 'Weigh the change yourself' : 'Review it yourself'}, or use another agent.`);
+    const open = run || (agent === 'handyman-skeptic' ? process.env.HANDYMAN_SKEPTIC === 'anywhere' : readMark(sid, 'cleanup').at > 0);
+    return open ? undefined : deny(`HANDYMAN: ${agent} serves an armed handyman run${agent === 'handyman-reviewer' ? ' or a /handyman-cleanup the user typed' : ''} only, and this session has neither. ${agent === 'handyman-skeptic' ? 'Weigh the change yourself' : 'Review it yourself'}, or use another agent.`);
   }
   if (!run) return;
   const runRel = relTo(reg.project, reg.runFile);
@@ -1075,8 +1075,12 @@ function onStop(input) {
 
 const KILL = /^\s*(?:\/(?:handyman:)?handyman-stop\b|(?:(?:ok|okay|hey|please|pls)[,.!]?\s+){0,2}(?:stop|cancel|abort|end|kill|call\s+off)\s+(?:the\s+|this\s+)?handyman\b|handyman[,:]?\s+(?:stop|off)\b)/i;
 
+const CLEANUP = /^\s*\/(?:handyman:)?handyman-cleanup(\s|$)/i;
+
 function onPrompt(input) {
   const sid = input.session_id, prompt = String(input.prompt || ''), reg = loadReg(sid);
+  // A typed /handyman-cleanup opens the reviewer until the user's next message.
+  if (CLEANUP.test(prompt)) mark(sid, 'cleanup'); else fs.rmSync(markFile(sid, 'cleanup'), { force: true });
   if (KILL.test(prompt)) {
     if (!reg) return;
     dropReg(sid);
@@ -1119,7 +1123,9 @@ function onSessionStart(input) {
 // Claude Code lets the model load /handyman only when the user's message names it, mid-message
 // too: that load is the user's command, as much as one typed at the start of a message.
 function onPostTool(input) {
-  if (/^(handyman:)?handyman$/.test(String((input.tool_input || {}).skill || ''))) standing(input.session_id, loadReg(input.session_id));
+  const skill = String((input.tool_input || {}).skill || '');
+  if (/^(handyman:)?handyman$/.test(skill)) standing(input.session_id, loadReg(input.session_id));
+  else if (/^(handyman:)?handyman-cleanup$/.test(skill)) mark(input.session_id, 'cleanup');
 }
 
 function onSessionEnd(input) {

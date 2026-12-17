@@ -1,5 +1,5 @@
 {
-  "description": "Handyman: keeps an armed run going and audits it before release (Stop), gates changes to checks and irreversible commands, and keeps its subagents to armed runs (PreToolUse), takes /handyman named mid-message as typed (PostToolUse), kill switch and names a blocked run when the user writes (UserPromptSubmit), survives compaction and resume (SessionStart), releases on /clear (SessionStart, SessionEnd). Outside a run the hooks only note a /handyman the user names, and refuse the subagents and a run file the user did not start.",
+  "description": "Handyman: keeps an armed run going and audits it before release (Stop), gates changes to checks and irreversible commands, and keeps its subagents to armed runs and a typed /handyman-cleanup (PreToolUse), takes /handyman or /handyman-cleanup named mid-message as typed (PostToolUse), kill switch, records a typed /handyman-cleanup, names a blocked run when the user writes (UserPromptSubmit), survives compaction and resume (SessionStart), releases on /clear (SessionStart, SessionEnd). Outside a run the hooks only note a /handyman or /handyman-cleanup the user names, and refuse the subagents and a run file the user did not start.",
   "hooks": {
     "PreToolUse": [
       {

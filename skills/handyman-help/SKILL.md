@@ -16,6 +16,8 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
   /handyman resume [file]    pick a stopped run back up; a blocked one needs only your answer
   /handyman-status [file]    progress, yardstick changes, parked items, report
   /handyman-stop             release the loop now (also: "stop handyman")
+  /handyman-cleanup [base]   one pass, no run: independent review of the commits since
+                             the last cleanup, fixes what holds up, never commits
 
   Run file   .handyman/<slug>.md   brief, log, ledger, report. Kept out of git status.
   Status     active | waiting | done | blocked | stopped
@@ -49,10 +51,11 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
              PreToolUse    blocks unlogged check changes, hard-stop commands
                            (killing processes by name too) and wake-up timers;
                            refuses the subagents and run files outside an armed run
-                           (HANDYMAN_SKEPTIC=anywhere allows the skeptic everywhere)
+                           (HANDYMAN_SKEPTIC=anywhere allows the skeptic everywhere;
+                           a typed /handyman-cleanup allows the reviewer)
              UserPrompt    /handyman-stop always releases the loop; a blocked run
                            is named to Claude with your next message
-             PostToolUse   /handyman named mid-message counts as typed
+             PostToolUse   /handyman or /handyman-cleanup named mid-message counts as typed
              SessionStart  re-injects the run after compaction or resume
              /clear        releases the run; /handyman resume picks it up again
 
