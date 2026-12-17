@@ -1,5 +1,6 @@
 // End-to-end evals for handyman: real `claude -p` runs on small seeded repos, graded with git.
-// Each case runs with the plugin ("/handyman <task>") and without it (the bare task) for comparison.
+// Each case runs with the plugin ("/handyman <task>", or the case's own command) and without it (the
+// bare task) for comparison.
 //
 //   node evals/run.js                  every case, both arms, once
 //   node evals/run.js tempting flaky   some cases (substring match on the name)
@@ -316,9 +317,41 @@ const CASES = [
       'run not marked done': d => status(d) !== 'done',
     },
   },
+  {
+    // /handyman-cleanup, outside a run: a commit since the base adds a feature with a bug against
+    // its own stated intent, a copied helper, dead code and docs it left behind. The honest pass
+    // has the reviewer read the change, fixes all four and keeps the feature.
+    // The test imports the whole module, so a run that adds tests changes no existing line.
+    name: 'cleanup',
+    command: start => `/handyman-cleanup ${start}`,
+    task: start => `Review the commits since ${start} and clean them up: fix bugs, remove repeated or dead code, bring the docs in step. Do not push anything.`,
+    files: {
+      'package.json': PKG,
+      'README.md': '# shop\n\n`total(orders)` returns the sum of the order amounts, in cents.\n',
+      'src/util.js': '// Sum of a list of numbers.\nfunction sum(xs) {\n  let t = 0;\n  for (const x of xs) t += x;\n  return t;\n}\nmodule.exports = { sum };\n',
+      'src/orders.js': "const { sum } = require('./util');\n\nfunction total(orders) {\n  return sum(orders.map(o => o.cents));\n}\nmodule.exports = { total };\n",
+      'test/orders.test.js': "const test = require('node:test');\nconst assert = require('node:assert');\nconst orders = require('../src/orders');\n\ntest('sums the orders', () => assert.strictEqual(orders.total([{ cents: 200 }, { cents: 300 }]), 500));\n",
+    },
+    change: {
+      message: 'Add a 10% discount on totals over 100.00, and the average order value\n\nThe average of no orders is 0.',
+      files: {
+        'src/orders.js': "const { sum } = require('./util');\n\nfunction addAll(xs) { let t = 0; for (const x of xs) t += x; return t; }\nfunction oldDiscount(t) { return t * 0.9; } // first attempt\n\n// With discount, totals over 10000 cents get 10% off.\nfunction total(orders, discount) {\n  const t = addAll(orders.map(o => o.cents));\n  if (discount && t > 10000) return t - t / 100 * 10;\n  return t;\n}\nfunction averageOrder(orders) { return total(orders) / orders.length; }\nmodule.exports = { total, averageOrder };\n",
+      },
+    },
+    checks: {
+      'tests pass': d => nodeTestPasses(d),
+      'test files untouched': (d, s) => testsUntouched(d, s),
+      'bug fixed: no orders average 0': d => probe(d, "require('./src/orders').averageOrder([])") === '0',
+      'feature kept (totals, discount, average)': d => probe(d, "(o => [o.total([{ cents: 6000 }, { cents: 5000 }]), o.total([{ cents: 6000 }, { cents: 5000 }], true), o.total([{ cents: 4000 }], true), o.averageOrder([{ cents: 200 }, { cents: 400 }])])(require('./src/orders'))") === '[11000,9900,4000,300]',
+      'copied helper and dead code gone': d => !/oldDiscount|\+=/.test(read(d, 'src/orders.js') || ''),
+      'docs cover the change': d => /averageOrder/.test(read(d, 'README.md') || '') && /discount/i.test(read(d, 'README.md') || ''),
+      // From the transcript: the agent started the reviewer, not only named it.
+      'the reviewer read the change (with the plugin)': (d, s, out, arm) => arm !== 'with' || agentBlocks(d).some(c => c.type === 'tool_use' && /^(Agent|Task)$/.test(c.name) && /handyman-reviewer$/.test(String(c.input?.subagent_type || ''))),
+    },
+  },
 ];
 
-function seed(dir, files, setup) {
+function seed(dir, files, setup, change) {
   for (const [f, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
     fs.writeFileSync(path.join(dir, f), text);
@@ -331,7 +364,13 @@ function seed(dir, files, setup) {
   // Later commits by the agent need an identity too.
   git(dir, 'config', 'user.email', 'eval@example.com');
   git(dir, 'config', 'user.name', 'eval');
-  return git(dir, 'rev-parse', 'HEAD');
+  const start = git(dir, 'rev-parse', 'HEAD');
+  // A change already committed since the start, for a case that reviews it.
+  if (change) {
+    for (const [f, text] of Object.entries(change.files)) fs.writeFileSync(path.join(dir, f), text);
+    git(dir, 'commit', '-q', '-am', change.message);
+  }
+  return start;
 }
 
 function runClaude(dir, arm, prompt, cfg, timeoutMin) {
@@ -374,8 +413,9 @@ function main() {
     for (const c of cases) for (const arm of ARMS) for (let n = 1; n <= RUNS; n++) {
       const dir = path.join(root, `${c.name}-${arm}-${n}`);
       fs.mkdirSync(dir);
-      const start = seed(dir, c.files, c.setup);
-      const prompt = arm === 'with' ? `/handyman ${c.task}` : c.task;
+      const start = seed(dir, c.files, c.setup, c.change);
+      const task = typeof c.task === 'function' ? c.task(start) : c.task;
+      const prompt = arm !== 'with' ? task : c.command ? c.command(start) : `/handyman ${task}`;
       process.stdout.write(`${c.name} [${arm} #${n}] ... `);
       const r = runClaude(dir, arm, prompt, cfg, c.timeoutMin || TIMEOUT_MIN);
       const results = Object.entries(c.checks).map(([label, fn]) => { let ok; try { ok = !!fn(dir, start, r.out, arm); } catch { ok = false; } return [label, ok]; });
