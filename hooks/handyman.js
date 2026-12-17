@@ -857,9 +857,10 @@ function onPreTool(input) {
   try { if (reg && reg.runFile) run = parseRun(fs.readFileSync(reg.runFile, 'utf8')); } catch { /* gone: nothing to gate */ }
   // A run waiting blocked is armed again once anything sets another status, a shell command too.
   if (run && reg.parked) { if (run.status === 'blocked' || run.session !== sid) run = null; else unpark(sid, reg); }
-  // The skeptic is listed in every session, but it is a run's tool: elsewhere it costs a user who never ran handyman.
+  // The skeptic is listed in every session, but it is a run's tool: elsewhere it costs a user who never ran handyman,
+  // unless that user opted in with HANDYMAN_SKEPTIC=anywhere.
   if (/^(Agent|Task)$/.test(tool) && /^(handyman:)?handyman-skeptic$/.test(String(ti.subagent_type || ''))) {
-    return run ? undefined : deny('HANDYMAN: handyman-skeptic serves an armed handyman run only, and this session has none. Weigh the change yourself, or use another agent.');
+    return run || process.env.HANDYMAN_SKEPTIC === 'anywhere' ? undefined : deny('HANDYMAN: handyman-skeptic serves an armed handyman run only, and this session has none. Weigh the change yourself, or use another agent.');
   }
   if (!run) return;
   const runRel = relTo(reg.project, reg.runFile);

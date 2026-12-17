@@ -21,7 +21,8 @@ at [`CONTRIBUTING.md`](CONTRIBUTING.md). What the plugin may touch is in
   own when the wording fits, so wording is no lock. Each part needs a real one:
   - a skill sets `disable-model-invocation: true`. Only `/handyman-stop` stays open, so a user
     can end a run in their own words, and outside a run it changes nothing;
-  - an agent has no such switch: the hook refuses it outside an armed run;
+  - an agent has no such switch: the hook refuses it outside an armed run. The user may opt in
+    to the skeptic everywhere (`HANDYMAN_SKEPTIC=anywhere`); nothing else opts in for them;
   - the hook arms a run only after a typed `/handyman`. A run blocked on the user's answer is
     still theirs and arms again when picked back up. Outside a run the hook only refuses those
     agents and a run file nobody started.

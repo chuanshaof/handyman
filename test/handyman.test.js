@@ -11,6 +11,8 @@ const { spawnSync, execFileSync } = require('child_process');
 // Set by a commit hook or a private-index commit, these would point the throwaway repositories
 // (and the hook's git calls on them) at one index or one .git.
 for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete process.env[k];
+// A user's opt-in, inherited from their settings when the tests run inside Claude Code.
+delete process.env.HANDYMAN_SKEPTIC;
 
 const HOOK = path.join(__dirname, '..', 'hooks', 'handyman.js');
 const SID = 'sess-a', OTHER = 'sess-b';
@@ -205,6 +207,13 @@ test('only the user starts a run: every shipped skill and agent is locked outsid
   }
   assert.match(denied(tool('Task', { subagent_type: 'handyman:handyman-skeptic', prompt: 'x' }, OTHER)), /armed handyman run/, 'the older tool name too');
   for (const type of ['general-purpose', 'my-skeptic']) assert.strictEqual(tool('Agent', { subagent_type: type, prompt: 'x' }, OTHER), null, `${type} is not ours`);
+  try {
+    process.env.HANDYMAN_SKEPTIC = 'on';
+    assert.match(denied(tool('Agent', { subagent_type: 'handyman:handyman-skeptic', prompt: 'x' }, OTHER)), /armed handyman run/, 'only the documented value opts in');
+    process.env.HANDYMAN_SKEPTIC = 'anywhere';
+    assert.strictEqual(tool('Agent', { subagent_type: 'handyman:handyman-skeptic', prompt: 'x' }, OTHER), null, 'the user opted in to the skeptic outside runs');
+    assert.strictEqual(tool('Agent', { subagent_type: 'handyman:handyman-skeptic', prompt: 'x' }), null, 'and inside a run it works as before');
+  } finally { delete process.env.HANDYMAN_SKEPTIC; }
 });
 
 test('questions are not gated: the agent may ask when it chooses to', () => {

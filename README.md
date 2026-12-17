@@ -194,7 +194,9 @@ a REJECT or UNSURE verdict. For ordinary code the gate misread, the agent logs
 wrong", is given the failing output and the proposed diff but not the agent's conclusion,
 and returns UPHOLD, REJECT or UNSURE with evidence. It works for armed runs only: in any other
 session the hook refuses it, so it never runs, or costs anything, for someone who did not start
-a run.
+a run. To have it in every session, set `"env": { "HANDYMAN_SKEPTIC": "anywhere" }` in your
+`settings.json` and ask for `handyman:handyman-skeptic` in your CLAUDE.md before a check
+changes. Each call then costs what one costs in a run.
 
 **Kill switch, compaction, /clear.** `/handyman-stop` is handled by a hook before the model
 sees it, so it always releases the loop. Esc is not a stop: it only interrupts the current
@@ -243,7 +245,7 @@ an API key), the whole conversation, 130k-300k tokens in real runs, is written t
 again. Asking everything up front and reporting so that you need not ask "what happened?"
 avoids most of those messages.
 
-With no run, an installed Handyman adds 287 input tokens to a session, for the skeptic's and
+With no run, an installed Handyman adds 297 input tokens to a session, for the skeptic's and
 `/handyman-stop`'s descriptions and the command names (`claude -p` on Haiku with and without
 `--plugin-dir`, 3 runs each, December 2026), and 47-65 ms each time a hook runs: on each
 prompt, at the end of each turn, before each edit, command or subagent call, and after each

@@ -32,7 +32,8 @@ Handyman runs inside Claude Code with the permissions you already gave Claude Co
 - **A subagent** (`handyman-skeptic`) for second opinions on check changes. Its tools are
   reading and searching files, running commands, and web search and fetch
   (`agents/handyman-skeptic.md`). It has no Edit or Write tool, but its shell can change files.
-  It runs only inside an armed run: the hook refuses it in any other session.
+  It runs only inside an armed run: the hook refuses it in any other session, unless you set
+  `HANDYMAN_SKEPTIC=anywhere`.
 
 What the agent itself does during a run is governed by Claude Code's permission mode and by
 the skill's hard stops (pushing, publishing, deploying, deleting data and the like are parked
