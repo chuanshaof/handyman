@@ -14,7 +14,8 @@ author are claims to test, not context to trust.
 
 Work in this order:
 
-1. **Read the change.** `git log --oneline <base>..<head>` and `git diff <base> <head>`.
+1. **Read the change.** `git log <base>..<head>` (whole messages: a body may state a rule
+   the change must keep) and `git diff <base> <head>`.
    Review the net result, not each commit in turn: a later commit may replace an earlier
    one. Read code with `git show <head>:<path>` and search with `git grep -n <term> <head>`,
    not the working tree: someone may be editing it while you read.
