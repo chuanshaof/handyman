@@ -92,7 +92,7 @@ will sit there until you come back; Handyman warns you about this when a run sta
 | `/handyman resume [file]` | Pick a stopped run back up, or one from another session. A blocked run needs only your answer. |
 | `/handyman-status [file]` | Progress, yardstick changes, parked items, report. |
 | `/handyman-stop` | Release the loop now. Typing `stop handyman` works too. |
-| `/handyman-cleanup [base]` | One pass, no run: an independent reviewer reads the commits since the last cleanup, the session fixes what holds up and updates the docs. Never commits. |
+| `/handyman-cleanup [all\|base]` | One pass, no run: an independent reviewer reads this session's commits (`all`: every commit since the last cleanup; a base: every commit since it), the session fixes what holds up and updates the docs. Never commits. |
 | `/handyman-help` | Reference card. |
 
 Only you start a run: the hook arms one only after you type `/handyman`, and Claude never loads
@@ -204,8 +204,8 @@ in a fresh context. It is given the start commit, the goal and the Done-when ite
 agent's log, and reports requirements the diff does not meet, bugs shown with a failing case,
 repeated or dead code, and docs out of step. It changes nothing. A reviewer always finds
 something, so the agent weighs each finding, fixes what holds up and lists what it rejected
-under "Calls worth a second look". `/handyman-cleanup` uses the same reviewer on the commits
-since its last pass, outside any run; otherwise the hook refuses it outside a run.
+under "Calls worth a second look". `/handyman-cleanup` uses the same reviewer on the session's
+commits, outside any run; otherwise the hook refuses it outside a run.
 
 **Kill switch, compaction, /clear.** `/handyman-stop` is handled by a hook before the model
 sees it, so it always releases the loop. Esc is not a stop: it only interrupts the current
