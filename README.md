@@ -92,7 +92,7 @@ will sit there until you come back; Handyman warns you about this when a run sta
 | `/handyman resume [file]` | Pick a stopped run back up, or one from another session. A blocked run needs only your answer. |
 | `/handyman-status [file]` | Progress, yardstick changes, parked items, report. |
 | `/handyman-stop` | Release the loop now. Typing `stop handyman` works too. |
-| `/handyman-cleanup [all\|base]` | One pass, no run: an independent reviewer reads this session's commits (`all`: every commit since the last cleanup; a base: every commit since it), the session fixes what holds up and updates the docs. Never commits. |
+| `/handyman-cleanup [all\|base]` | One pass, no run: an independent reviewer reads this session's commits (`all`: every commit since the last cleanup; a base: every commit since it), the session fixes what holds up, updates the docs and commits each fix. Never pushes. |
 | `/handyman-help` | Reference card. |
 
 Only you start a run: the hook arms one only after you type `/handyman`, and Claude never loads

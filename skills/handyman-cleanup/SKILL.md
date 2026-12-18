@@ -1,6 +1,6 @@
 ---
 name: handyman-cleanup
-description: Review this session's commits (or, with `all`, every commit since the last cleanup) with an independent reviewer, fix what holds up, remove redundancy and bring the docs in step. One pass, no handyman run; never commits or pushes unless asked. Type /handyman-cleanup.
+description: Review this session's commits (or, with `all`, every commit since the last cleanup) with an independent reviewer, fix what holds up, remove redundancy and bring the docs in step, committing each fix. One pass, no handyman run; never pushes unless asked. Type /handyman-cleanup.
 disable-model-invocation: true
 argument-hint: "[all | base commit]"
 ---
@@ -44,9 +44,13 @@ file and do not loop.
    layers nobody needs. Fix a bug only once you have seen it fail (its evidence, or your own
    failing case). An `unshown` bug, or one you cannot reproduce, goes in the report, not in
    the code. Fix repetition, leftovers and stale docs when the finding holds on reading.
-3. **Check.** Run the repo's tests or self-checks (its README, CLAUDE.md or AGENTS.md says
-   which). Nothing is committed, so no commit hook runs them for you.
-4. **Mark.** Only for `all` or a named base, and only when every step finished and the
+3. **Commit** each fix on its own once the check you ran for it passes: one fix per commit,
+   only the files you changed for it, with a message that says what changed and why. Follow
+   the user's and the repo's commit rules (CLAUDE.md, message conventions, hooks); never skip
+   hooks, amend, rebase or push. Uncommitted fixes in a shared tree read as nobody's work.
+4. **Check.** Run the repo's full tests or self-checks (its README, CLAUDE.md or AGENTS.md
+   says which). If they fail, fix forward in a new commit, or report what still fails.
+5. **Mark.** Only for `all` or a named base, and only when every step finished and the
    checks passed, write `$start` to the marker file. If anything failed or was cut short,
    leave the marker, so the next cleanup covers this range again. A cleanup of this
    session's commits never moves it: other sessions' commits since it are still unreviewed.
@@ -55,9 +59,10 @@ file and do not loop.
 
 - Before editing a file, check `git status`. If it has uncommitted changes (possibly another
   session's work), do not touch it; list it as skipped.
-- Also run `git diff $start HEAD -- <path>`. If a commit made after `$start` changed the lines
-  you would edit, leave them and list them as skipped; otherwise edit the current file.
-- Do not commit or push unless the user asks.
+- Also run `git diff $start HEAD -- <path>`. If another session's commit made after `$start`
+  changed the lines you would edit, leave them and list them as skipped; otherwise edit the
+  current file.
+- Do not push unless the user asks.
 - End with a short list: the commits or range reviewed, the reviewer's verdict, what you fixed
-  (file:line, one line each), the findings you rejected and why, what you skipped and why,
+  (file:line and commit hash, one line each), the findings you rejected and why, what you skipped and why,
   the checks you ran and their results, what was not tested, and whether the marker moved.

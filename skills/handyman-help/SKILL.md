@@ -17,7 +17,7 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
   /handyman-status [file]    progress, yardstick changes, parked items, report
   /handyman-stop             release the loop now (also: "stop handyman")
   /handyman-cleanup [all|base]  one pass, no run: independent review of this session's
-                                commits (all: since the last cleanup), fixes, never commits
+                                commits (all: since the last cleanup), fixes, commits them
 
   Run file   .handyman/<slug>.md   brief, log, ledger, report. Kept out of git status.
   Status     active | waiting | done | blocked | stopped

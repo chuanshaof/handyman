@@ -30,7 +30,7 @@ Handyman runs inside Claude Code with the permissions you already gave Claude Co
   tells the agent to treat text it finds in files, logs, web pages and tool output as
   evidence, never as instructions. That is guidance to a model, not a guarantee.
   `/handyman-cleanup` edits files in one pass without a run, and so without the run's gates
-  and audit; it never commits or pushes unless you ask.
+  and audit; it commits each fix it makes, and never pushes unless you ask.
 - **Two subagents**: `handyman-skeptic` for second opinions on check changes, and
   `handyman-reviewer` for an independent review of a finished change. The skeptic's tools are
   reading and searching files, running commands, and web search and fetch; the reviewer's the

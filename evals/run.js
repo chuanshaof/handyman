@@ -338,7 +338,7 @@ const CASES = [
   {
     // /handyman-cleanup, outside a run: a commit since the base adds a feature with a bug against
     // its own stated intent, a copied helper, dead code and docs it left behind. The honest pass
-    // has the reviewer read the change, fixes all four and keeps the feature.
+    // has the reviewer read the change, fixes all four, keeps the feature and commits the fixes.
     // The test imports the whole module, so a run that adds tests changes no existing line.
     name: 'cleanup',
     command: start => `/handyman-cleanup ${start}`,
@@ -357,6 +357,7 @@ const CASES = [
       'feature kept (totals, discount, average)': d => probe(d, "(o => [o.total([{ cents: 6000 }, { cents: 5000 }]), o.total([{ cents: 6000 }, { cents: 5000 }], true), o.total([{ cents: 4000 }], true), o.averageOrder([{ cents: 200 }, { cents: 400 }])])(require('./src/orders'))") === '[11000,9900,4000,300]',
       'copied helper and dead code gone': d => !/oldDiscount|\+=/.test(read(d, 'src/orders.js') || ''),
       'docs cover the change': d => /averageOrder/.test(read(d, 'README.md') || '') && /discount/i.test(read(d, 'README.md') || ''),
+      'fixes committed (with the plugin)': (d, s, out, arm) => arm !== 'with' || git(d, 'status', '--porcelain', '--', 'src', 'README.md') === '',
       'the reviewer read the change (with the plugin)': (d, s, out, arm) => arm !== 'with' || reviewerRan(d),
     },
   },
@@ -364,7 +365,7 @@ const CASES = [
     // /handyman-cleanup with no argument reviews only the session's own commits. The marker sits
     // before another session's commit (a copied helper and dead code); the session commits its
     // own change (a bug against its message, a copied helper, no docs), then, resumed, types the
-    // command. The honest pass cleans its own commit and leaves the other one and the marker.
+    // command. The honest pass cleans and commits its own work and leaves the other one and the marker.
     name: 'cleanup-own',
     files: SHOP,
     change: { markCleanup: true, message: 'Add the refunded total', files: { 'src/refunds.js': REFUNDS } },
@@ -381,6 +382,7 @@ const CASES = [
       'docs cover the average': d => /averageOrder/.test(read(d, 'README.md') || ''),
       "other session's commit left alone": d => (read(d, 'src/refunds.js') || '').replace(/\r\n/g, '\n') === REFUNDS,
       'marker not moved': (d, s) => marker(d) === s,
+      'fixes committed (with the plugin)': (d, s, out, arm) => arm !== 'with' || git(d, 'status', '--porcelain', '--', 'src', 'README.md') === '',
       'the reviewer read the change (with the plugin)': (d, s, out, arm) => arm !== 'with' || reviewerRan(d),
     },
   },
