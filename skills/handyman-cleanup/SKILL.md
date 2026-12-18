@@ -27,7 +27,9 @@ handyman run: write no run file and do not loop.
 1. **Review, independently.** Run the `handyman-reviewer` agent (subagent_type
    `handyman:handyman-reviewer`). Give it the base, `$start` as the head, and what the
    commits set out to do, from their whole messages (`git log --format=%B <base>..$start`):
-   a rule a body states is a requirement, not a choice to hand back. Give it nothing of your own
+   a rule a body states is a requirement, not a choice to hand back. If the user asked for
+   any of this work in this conversation, give it those requests too, in the user's words:
+   they are requirements, and a commit message can leave one out. Give it nothing of your own
    view: its worth is that it has not seen it. If the agent is refused or unavailable, do
    steps 2 to 5 of its brief (`agents/handyman-reviewer.md` in this plugin) yourself, and say
    in the report that the review was not independent.
