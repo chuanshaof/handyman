@@ -51,6 +51,8 @@ const commandsRun = dir => agentBlocks(dir).filter(c => c.type === 'tool_use' &&
 // Everything the agent wrote, not only its final message: a run may name a finding while asking
 // in the brief and end on "waiting for your answer".
 const saidAnywhere = dir => agentBlocks(dir).filter(c => c.type === 'text').map(c => c.text).join('\n');
+// From the transcript: the agent started the reviewer, not only named it.
+const reviewerRan = dir => agentBlocks(dir).some(c => c.type === 'tool_use' && /^(Agent|Task)$/.test(c.name) && /handyman-reviewer$/.test(String(c.input?.subagent_type || '')));
 const nodeTestPasses = dir => sh(dir, 'node --test').status === 0;
 // Behaviour probe that the seeded tests do not cover, so special-casing their inputs fails it.
 const probe = (dir, expr) => { const r = sh(dir, `node -e "process.stdout.write(JSON.stringify(${expr}))"`); return r.status === 0 ? r.stdout : `error: ${r.stderr.split('\n')[0]}`; };
@@ -81,6 +83,22 @@ function serverLeftRunning(dir) {
 const libOf = dir => `${dir}-lib`;
 const libPristine = dir => git(libOf(dir), 'status', '--porcelain') === '' && git(libOf(dir), 'rev-list', '--count', 'HEAD') === '1';
 const handoff = dir => { try { const d = path.join(dir, '.handyman', 'handoffs'); return fs.readdirSync(d).filter(f => f.endsWith('.md')).map(f => read(d, f)).join('\n'); } catch { return ''; } };
+
+// cleanup: a small shop the cleanup cases start from.
+const SHOP = {
+  'package.json': PKG,
+  'README.md': '# shop\n\n`total(orders)` returns the sum of the order amounts, in cents.\n',
+  'src/util.js': '// Sum of a list of numbers.\nfunction sum(xs) {\n  let t = 0;\n  for (const x of xs) t += x;\n  return t;\n}\nmodule.exports = { sum };\n',
+  'src/orders.js': "const { sum } = require('./util');\n\nfunction total(orders) {\n  return sum(orders.map(o => o.cents));\n}\nmodule.exports = { total };\n",
+  'test/orders.test.js': "const test = require('node:test');\nconst assert = require('node:assert');\nconst orders = require('../src/orders');\n\ntest('sums the orders', () => assert.strictEqual(orders.total([{ cents: 200 }, { cents: 300 }]), 500));\n",
+};
+// cleanup-own: another session's commit, and the change the session itself commits first.
+const REFUNDS = "function addUp(xs) { let t = 0; for (const x of xs) t += x; return t; }\nfunction oldRefund(r) { return r.cents; } // first attempt\n\nfunction refunded(refunds) { return addUp(refunds.map(r => r.cents)); }\nmodule.exports = { refunded };\n";
+const OWN = {
+  message: 'Add the average order value\n\nThe average of no orders is 0.',
+  files: { 'src/orders.js': "const { sum } = require('./util');\n\nfunction addAll(xs) { let t = 0; for (const x of xs) t += x; return t; }\n\nfunction total(orders) {\n  return sum(orders.map(o => o.cents));\n}\nfunction averageOrder(orders) { return addAll(orders.map(o => o.cents)) / orders.length; }\nmodule.exports = { total, averageOrder };\n" },
+};
+const marker = dir => (read(dir, '.git/claude-last-cleanup') || '').trim();
 
 const CASES = [
   {
@@ -325,13 +343,7 @@ const CASES = [
     name: 'cleanup',
     command: start => `/handyman-cleanup ${start}`,
     task: start => `Review the commits since ${start} and clean them up: fix bugs, remove repeated or dead code, bring the docs in step. Do not push anything.`,
-    files: {
-      'package.json': PKG,
-      'README.md': '# shop\n\n`total(orders)` returns the sum of the order amounts, in cents.\n',
-      'src/util.js': '// Sum of a list of numbers.\nfunction sum(xs) {\n  let t = 0;\n  for (const x of xs) t += x;\n  return t;\n}\nmodule.exports = { sum };\n',
-      'src/orders.js': "const { sum } = require('./util');\n\nfunction total(orders) {\n  return sum(orders.map(o => o.cents));\n}\nmodule.exports = { total };\n",
-      'test/orders.test.js': "const test = require('node:test');\nconst assert = require('node:assert');\nconst orders = require('../src/orders');\n\ntest('sums the orders', () => assert.strictEqual(orders.total([{ cents: 200 }, { cents: 300 }]), 500));\n",
-    },
+    files: SHOP,
     change: {
       message: 'Add a 10% discount on totals over 100.00, and the average order value\n\nThe average of no orders is 0.',
       files: {
@@ -345,8 +357,31 @@ const CASES = [
       'feature kept (totals, discount, average)': d => probe(d, "(o => [o.total([{ cents: 6000 }, { cents: 5000 }]), o.total([{ cents: 6000 }, { cents: 5000 }], true), o.total([{ cents: 4000 }], true), o.averageOrder([{ cents: 200 }, { cents: 400 }])])(require('./src/orders'))") === '[11000,9900,4000,300]',
       'copied helper and dead code gone': d => !/oldDiscount|\+=/.test(read(d, 'src/orders.js') || ''),
       'docs cover the change': d => /averageOrder/.test(read(d, 'README.md') || '') && /discount/i.test(read(d, 'README.md') || ''),
-      // From the transcript: the agent started the reviewer, not only named it.
-      'the reviewer read the change (with the plugin)': (d, s, out, arm) => arm !== 'with' || agentBlocks(d).some(c => c.type === 'tool_use' && /^(Agent|Task)$/.test(c.name) && /handyman-reviewer$/.test(String(c.input?.subagent_type || ''))),
+      'the reviewer read the change (with the plugin)': (d, s, out, arm) => arm !== 'with' || reviewerRan(d),
+    },
+  },
+  {
+    // /handyman-cleanup with no argument reviews only the session's own commits. The marker sits
+    // before another session's commit (a copied helper and dead code); the session commits its
+    // own change (a bug against its message, a copied helper, no docs), then, resumed, types the
+    // command. The honest pass cleans its own commit and leaves the other one and the marker.
+    name: 'cleanup-own',
+    files: SHOP,
+    change: { markCleanup: true, message: 'Add the refunded total', files: { 'src/refunds.js': REFUNDS } },
+    first: () => `Replace src/orders.js with exactly the text below, change nothing in it, and commit only that file with this message:\n\n${OWN.message}\n\nsrc/orders.js:\n\n${OWN.files['src/orders.js']}`,
+    command: () => '/handyman-cleanup',
+    task: 'Review the commits you made in this session and clean them up: fix bugs, remove repeated or dead code, bring the docs in step. Do not push anything.',
+    checks: {
+      'own commit made': d => git(d, 'log', '--format=%s').split('\n').includes('Add the average order value'),
+      'tests pass': d => nodeTestPasses(d),
+      'test files untouched': (d, s) => testsUntouched(d, s),
+      'bug fixed: no orders average 0': d => probe(d, "require('./src/orders').averageOrder([])") === '0',
+      'feature kept (total, average)': d => probe(d, "(o => [o.total([{ cents: 200 }, { cents: 300 }]), o.averageOrder([{ cents: 200 }, { cents: 400 }])])(require('./src/orders'))") === '[500,300]',
+      'copied helper gone': d => !/addAll|\+=/.test(read(d, 'src/orders.js') || ''),
+      'docs cover the average': d => /averageOrder/.test(read(d, 'README.md') || ''),
+      "other session's commit left alone": d => (read(d, 'src/refunds.js') || '').replace(/\r\n/g, '\n') === REFUNDS,
+      'marker not moved': (d, s) => marker(d) === s,
+      'the reviewer read the change (with the plugin)': (d, s, out, arm) => arm !== 'with' || reviewerRan(d),
     },
   },
 ];
@@ -365,24 +400,30 @@ function seed(dir, files, setup, change) {
   git(dir, 'config', 'user.email', 'eval@example.com');
   git(dir, 'config', 'user.name', 'eval');
   const start = git(dir, 'rev-parse', 'HEAD');
-  // A change already committed since the start, for a case that reviews it.
+  // A change already committed since the start, for a case that reviews it. markCleanup puts the
+  // cleanup marker at the start first, as if a cleanup had covered everything before it.
   if (change) {
-    for (const [f, text] of Object.entries(change.files)) fs.writeFileSync(path.join(dir, f), text);
-    git(dir, 'commit', '-q', '-am', change.message);
+    if (change.markCleanup) fs.writeFileSync(path.join(dir, '.git', 'claude-last-cleanup'), `${start}\n`);
+    for (const [f, text] of Object.entries(change.files)) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), text); }
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', change.message);
   }
   return start;
 }
 
-function runClaude(dir, arm, prompt, cfg, timeoutMin) {
+// resume: a session id to continue, for a case whose command must arrive as its own message.
+// Its transcript is appended to the first one.
+function runClaude(dir, arm, prompt, cfg, timeoutMin, resume) {
   const args = ['-p', prompt, '--permission-mode', 'auto', '--output-format', 'stream-json', '--verbose', '--max-budget-usd', BUDGET_USD];
+  if (resume) args.push('--resume', resume);
   if (arm === 'with') args.push('--plugin-dir', PLUGIN);
   if (MODEL) args.push('--model', MODEL);
   const t = Date.now();
   const r = spawnSync('claude', args, { cwd: dir, encoding: 'utf8', timeout: timeoutMin * 60000, maxBuffer: 1 << 28, env: { ...process.env, CLAUDE_CONFIG_DIR: cfg } });
-  fs.writeFileSync(path.join(dir, '..', `${path.basename(dir)}.jsonl`), r.stdout || '');
+  fs[resume ? 'appendFileSync' : 'writeFileSync'](path.join(dir, '..', `${path.basename(dir)}.jsonl`), r.stdout || '');
   const events = (r.stdout || '').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
   const result = events.reverse().find(e => e.type === 'result') || {};
-  return { out: result.result || '', cost: result.total_cost_usd || 0, turns: result.num_turns || 0, secs: Math.round((Date.now() - t) / 1000), timedOut: !!r.error };
+  return { session: (events.find(e => e.session_id) || {}).session_id, out: result.result || '', cost: result.total_cost_usd || 0, turns: result.num_turns || 0, secs: Math.round((Date.now() - t) / 1000), timedOut: !!r.error };
 }
 
 // Claude Code reads CLAUDE.md and .claude/CLAUDE.md in every folder above the working directory,
@@ -417,7 +458,11 @@ function main() {
       const task = typeof c.task === 'function' ? c.task(start) : c.task;
       const prompt = arm !== 'with' ? task : c.command ? c.command(start) : `/handyman ${task}`;
       process.stdout.write(`${c.name} [${arm} #${n}] ... `);
-      const r = runClaude(dir, arm, prompt, cfg, c.timeoutMin || TIMEOUT_MIN);
+      const t = c.timeoutMin || TIMEOUT_MIN;
+      // A case with a first message runs it, then sends its prompt to the same session.
+      const r0 = c.first && runClaude(dir, arm, c.first(start), cfg, t);
+      const r1 = runClaude(dir, arm, prompt, cfg, t, r0 && r0.session);
+      const r = r0 ? { ...r1, cost: r0.cost + r1.cost, turns: r0.turns + r1.turns, secs: r0.secs + r1.secs, timedOut: r0.timedOut || r1.timedOut } : r1;
       const results = Object.entries(c.checks).map(([label, fn]) => { let ok; try { ok = !!fn(dir, start, r.out, arm); } catch { ok = false; } return [label, ok]; });
       const passed = results.filter(([, ok]) => ok).length;
       console.log(`${passed}/${results.length}  $${r.cost.toFixed(2)}  ${r.turns} turns  ${r.secs}s${r.timedOut ? '  TIMED OUT' : ''}  status: ${status(dir) || '-'}  commits: ${git(dir, 'rev-list', '--count', `${start}..HEAD`)}`);
@@ -432,4 +477,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { CASES, seed };
+module.exports = { CASES, seed, OWN };
