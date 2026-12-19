@@ -210,7 +210,8 @@ started there. Write what it needs to `.handyman/handoffs/<repo>.md` here (the c
 and a Done when of its own) and leave the items that wait on it unticked. If the user
 allowed a run there (`handoff-run` under Authorized), start one:
 `cd <repo> && claude -p "/handyman:handyman do what <handoff path> says. Begin the Report by naming the CLAUDE.md or AGENTS.md in your context, from memory, or none." --permission-mode auto --max-budget-usd <n>`.
-Count it only if that repository now has a run file with `status: done` and its Report names
+Count it only if that repository now has a run file with `status: done` (a finished one is moved
+to `handyman/` in its `git rev-parse --git-common-dir`) and its Report names
 the repository's own file: a folder Claude Code was never told to trust loads none of them,
 silently. Otherwise, or without the go-ahead, park the handoff. Either way, re-run the
 waiting items here before you tick them.

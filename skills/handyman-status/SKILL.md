@@ -7,7 +7,9 @@ argument-hint: "[run file]"
 
 Report on handyman runs in this project. Read only: change nothing.
 
-1. Glob `.handyman/*.md` under the project root. None found: say "No handyman runs here." and stop.
+1. Glob `.handyman/*.md` under the project root, and `handyman/*.md` in the folder
+   `git rev-parse --git-common-dir` names (where the hook moves finished runs). None found: say
+   "No handyman runs here." and stop.
 2. This session's run is the one whose frontmatter says `session: ${CLAUDE_SESSION_ID}`. List it
    first. If `$ARGUMENTS` names a run, show only that one. Otherwise show this session's run in
    full and every other run as one line (file, status, title).

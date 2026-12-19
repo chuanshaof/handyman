@@ -12,7 +12,7 @@ Load your clone as a plugin in a scratch project:
 claude --plugin-dir /path/to/handyman
 ```
 
-Then run `/handyman <a small task>` there and read the run file it writes under `.handyman/`.
+Then run `/handyman <a small task>` there and read the run file it writes under `.handyman/` (moved to `.git/handyman/` once done).
 
 ## Before you open a pull request
 

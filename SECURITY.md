@@ -16,7 +16,8 @@ Handyman runs inside Claude Code with the permissions you already gave Claude Co
   calls Claude Code passes it and may block one. Its writes are limited to:
   - its state folder (`CLAUDE_PLUGIN_DATA`, else `handyman` under your Claude config folder),
     where it also deletes its own files older than 30 days;
-  - the `status:` line of the run's own file under `.handyman/`;
+  - the `status:` line of the run's own file under `.handyman/`, and, once the run is done,
+    that file's move to `handyman/` in the repo's git folder (deleted instead outside git);
   - one `.handyman/` line in the repo's `.git/info/exclude`.
 
   Its git calls only read: no staging, no commits, no index locks. It arms a run only after

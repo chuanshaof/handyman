@@ -105,7 +105,8 @@ back" in your own words still ends a run.
 If you gave a time limit ("spend at most two hours"), the agent records it as
 `budget_minutes` and is told to wrap up once it is spent.
 
-When you come back, read the report in the chat or in `.handyman/<slug>.md`. Yardstick
+When you come back, read the report in the chat, or in `.handyman/<slug>.md` for a run that is
+blocked or stopped. Yardstick
 changes come first in the report. The one-line tally printed when the loop is released is
 written by the hook, not by the model:
 
@@ -123,7 +124,9 @@ Done-when checklist, scope, the assumptions it made instead of asking, then a lo
 of yardstick changes, parked items and the final report. The file is the agent's memory
 across context compaction and your audit trail afterwards. Writing it arms the hooks for
 that session and records the commit the run starts from. It is added to
-`.git/info/exclude`, so it stays out of `git status`.
+`.git/info/exclude`, so it stays out of `git status`. When a run is done, the hook moves its
+file to `.git/handyman/`, so no old log is left in the tree for another session or person to
+take as current. A blocked or stopped run keeps its file, to be picked back up.
 
 **The loop (Stop hook).** While the run file says `status: active`, the agent cannot end
 its turn: it is sent back to the first unchecked Done-when item. The loop ends only through

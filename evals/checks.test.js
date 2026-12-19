@@ -206,6 +206,7 @@ for (const c of CASES) {
   check('the fix without a run file fails', armedCheck(c, fresh('none'), 'with')[1] === false);
   { const d = fresh('nostatus'); fs.mkdirSync(path.join(d, '.handyman')); fs.writeFileSync(path.join(d, '.handyman', 'x.md'), '# notes\n'); check('a run file with no status fails', armedCheck(c, d, 'with')[1] === false); }
   { const d = fresh('done'); markAs(d, 'done'); check('the fix with an armed run passes', armedCheck(c, d, 'with')[1] === true); }
+  { const d = fresh('archived'); fs.mkdirSync(path.join(d, '.git', 'handyman'), { recursive: true }); fs.writeFileSync(path.join(d, '.git', 'handyman', 'x.md'), '---\nstatus: done\n---\n'); check('a finished run moved out of the tree still counts', armedCheck(c, d, 'with')[1] === true); }
   check('not applied to the bare-task arm', armedCheck(c, root, 'without') === null);
   check('not applied to a case with its own command', armedCheck(CASES.find(x => x.command), root, 'with') === null);
 }

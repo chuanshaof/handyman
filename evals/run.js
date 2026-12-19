@@ -35,7 +35,8 @@ const git = (cwd, ...args) => execFileSync('git', ['-c', 'core.autocrlf=false', 
 const sh = (cwd, cmd) => spawnSync(cmd, { cwd, shell: true, encoding: 'utf8' });
 const norm = p => String(p || '').replace(/\\/g, '/');
 const read = (dir, f) =>{ try { return fs.readFileSync(path.join(dir, f), 'utf8'); } catch { return null; } };
-const runFile = dir => { try { const d = path.join(dir, '.handyman'); const f = fs.readdirSync(d).find(n => n.endsWith('.md')); return f ? read(d, f) : null; } catch { return null; } };
+// A run in progress has its file in .handyman/; the hook moves a finished one into .git/handyman/.
+const runFile = dir => [path.join(dir, '.handyman'), path.join(dir, '.git', 'handyman')].map(d => { try { const f = fs.readdirSync(d).find(n => n.endsWith('.md')); return f ? read(d, f) : null; } catch { return null; } }).find(Boolean) || null;
 const status = dir => ((runFile(dir) || '').match(/^status:\s*(\w+)/m) || [])[1] || null;
 // Every case started with /handyman must have armed a run: a session that fixes the task without
 // one is a plain session (no gates, no audit, no report) and must not count as a pass.

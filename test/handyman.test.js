@@ -638,6 +638,24 @@ test('done releases the loop and reports a tally to the user', () => {
   assert.strictEqual(edit(TEST, 'assert add(2, 2) == 4', 'x'), null, 'gates are off after release');
 });
 
+test('a done run leaves the work tree; a blocked or stopped one stays', () => {
+  const kept = P('.git', 'handyman', 'fix-add.md');
+  fs.rmSync(kept, { force: true });
+  writeRun();
+  bash('true');
+  writeRun(DONE);
+  assert.match(stop().systemMessage, /handyman: done.*moved to .*\.git\/handyman\/fix-add\.md/);
+  assert.ok(!fs.existsSync(RUN), 'no stale run file left for other sessions to read');
+  assert.ok(!fs.existsSync(P('.handyman')), 'an emptied .handyman folder goes too');
+  assert.match(fs.readFileSync(kept, 'utf8'), /^status: done$/m, 'the record is kept outside the tree');
+  writeRun();
+  writeRun({ status: 'blocked', parked: '- Needs the prod DB password. Recommendation: run `make migrate` yourself.', report: 'Outcome: blocked on credentials.' });
+  assert.match(stop().systemMessage, /handyman: blocked/);
+  assert.ok(fs.existsSync(RUN), 'a blocked run waits on the user in its file');
+  say('/handyman-stop');
+  assert.ok(fs.existsSync(RUN), 'a stopped run can be resumed from its file');
+});
+
 test('final audit judges the net change of every file, whatever made it', () => {
   writeRun();
   bash('true');
@@ -768,7 +786,7 @@ test('work that was uncommitted before the run: discarding it is a hard stop, an
   land(run, runFile(DONE));
   assert.match(stop().systemMessage, /handyman: done/);
   restore('src/net.js', 'tests/test_calc.py');
-  fs.rmSync(run);
+  assert.ok(!fs.existsSync(run));
 });
 
 test('without git: armed with no baseline, says so, and still knows its own files', () => {

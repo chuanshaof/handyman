@@ -19,7 +19,8 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
   /handyman-cleanup [all|base]  one pass, no run: independent review of this session's
                                 commits (all: since the last cleanup), fixes, commits them
 
-  Run file   .handyman/<slug>.md   brief, log, ledger, report. Kept out of git status.
+  Run file   .handyman/<slug>.md   brief, log, ledger, report. Kept out of git status;
+                                   once done, moved to .git/handyman/.
   Status     active | waiting | done | blocked | stopped
 
   Gravity    Routine         reversible, obvious            -> does it

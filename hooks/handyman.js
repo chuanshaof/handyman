@@ -1007,6 +1007,24 @@ function blockedGate(run, unlogged) {
   return problems.concat(auditProblems(unlogged));
 }
 
+// A finished run's file leaves the work tree: left there, other sessions and people read an old
+// log as the state of things. It moves into the repository's git folder, where the record stays
+// for /handyman-status and for a run that handed work here; without git it is deleted.
+const archiveDir = root => { const d = root && git(root, ['rev-parse', '--git-common-dir']); return d ? path.join(path.resolve(root, d), 'handyman') : null; };
+function archive(reg) {
+  try {
+    const dir = archiveDir(reg.root), file = reg.runFile;
+    if (dir) {
+      fs.mkdirSync(dir, { recursive: true });
+      const to = path.join(dir, path.basename(file));
+      fs.copyFileSync(file, to);
+      fs.rmSync(file);
+    } else fs.rmSync(file);
+    try { fs.rmdirSync(path.dirname(file)); } catch { /* handoffs or other runs still there */ }
+    return dir ? `, moved to ${norm(path.join(dir, path.basename(file)))}` : ', run file deleted';
+  } catch { return ''; }
+}
+
 function onStop(input) {
   const sid = input.session_id, reg = loadReg(sid);
   if (!reg) return;
@@ -1049,7 +1067,7 @@ function onStop(input) {
   if (problems && !problems.length) {
     fs.rmSync(baseFile(reg.runFile), { force: true });   // audited and clean: a run picked up by a new /handyman starts from a fresh baseline
     const msg = `handyman: ${run.status}: ${runRel} (${tally}, blocked stops: ${reg.stops || 0}${unlogged() ? '' : `, ${audit()}`})`;
-    if (run.status === 'done') return release(msg);
+    if (run.status === 'done') return release(`${msg}${archive(reg)}`);
     // Blocked waits on the user: the session keeps the run, quiet, until their answer picks it back up.
     saveReg(sid, { ...reg, parked: true });
     return emit({ systemMessage: `${msg}. It carries on when you answer what it parked; /handyman-stop ends it.` });
