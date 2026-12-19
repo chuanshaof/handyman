@@ -51,8 +51,10 @@ for you. A folder Claude Code was never told to trust loads none of its CLAUDE.m
 an error, so the agent counts the other run only if it names that repository's file.
 
 The agent commits each verified matter on its own (one fix per commit, a yardstick change
-always alone), so every step can be read and reverted by itself. It never amends, rebases
-or pushes unless the task says so.
+always alone), so every step can be read and reverted by itself. Each message ends with a
+`Handyman-Run: <slug> (unattended)` trailer, so the history shows which commits nobody
+watched and `git log --grep "Handyman-Run: <slug>"` lists one run's work. It never amends,
+rebases or pushes unless the task says so.
 
 Two things are deliberately left to the agent:
 
@@ -249,7 +251,7 @@ CONTRIBUTING.md, SECURITY.md      how to contribute; how to report a vulnerabili
 ## Cost
 
 On a small task Handyman costs about twice as much as the bare task ($0.65 against $0.33 in
-the evals): the skill (8,156 tokens: the input-token difference between `claude -p` on Haiku with and without its text, December 2026) plus the run file, commits and report. On a long
+the evals): the skill (8,230 tokens: the input-token difference between `claude -p` on Haiku with and without its text, December 2026) plus the run file, commits and report. On a long
 task it should cost less than working with a human in the loop. Each time you come back and
 send a message after the prompt cache has expired (1 hour on a subscription, 5 minutes on
 an API key), the whole conversation, 130k-300k tokens in real runs, is written to the cache

@@ -138,7 +138,9 @@ will rely on. Your confidence does not lower the tier. Confidence only matters i
 
 **Committing.** Unless the user said not to commit, commit each matter on its own as soon
 as it is verified: one fix, one feature, one refactor per commit, with a message that says
-what changed and why. "Verified" means the targeted check you already ran for that matter in
+what changed and why and ends with the trailer `Handyman-Run: <slug> (unattended)` (the run
+file's name), so the log shows which commits nobody watched and `git log --grep` finds a
+run's work. "Verified" means the targeted check you already ran for that matter in
 the loop; do not run the full suite per commit. Slow, wide checks run once, at the end
 (section 6). If they fail there, the per-matter commits are what you bisect. A yardstick
 change always gets its own commit, so the user can revert it alone. Do not commit work in

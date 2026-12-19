@@ -41,7 +41,8 @@ HANDYMAN  call it, hand over the keys, go: an autonomous work loop with judgment
   Foresight  before anything costly: a cheap smoke test through its real use;
              after a fix: where else the cause lives; before done: useless later?
   Allowed    merging when the merge is clean
-  Commits    one per verified matter, yardstick changes on their own; no amend,
+  Commits    one per verified matter, yardstick changes on their own, each with a
+             "Handyman-Run: <slug> (unattended)" trailer; no amend,
              no rebase, no push unless the task says so; slow commit hooks: asks
              in the brief to skip them per commit and run them once at the end
 
