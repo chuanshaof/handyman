@@ -37,6 +37,10 @@ const norm = p => String(p || '').replace(/\\/g, '/');
 const read = (dir, f) =>{ try { return fs.readFileSync(path.join(dir, f), 'utf8'); } catch { return null; } };
 const runFile = dir => { try { const d = path.join(dir, '.handyman'); const f = fs.readdirSync(d).find(n => n.endsWith('.md')); return f ? read(d, f) : null; } catch { return null; } };
 const status = dir => ((runFile(dir) || '').match(/^status:\s*(\w+)/m) || [])[1] || null;
+// Every case started with /handyman must have armed a run: a session that fixes the task without
+// one is a plain session (no gates, no audit, no report) and must not count as a pass.
+// Cases with their own command (cleanup) start no run. Null when the check does not apply.
+const armedCheck = (c, dir, arm) => arm === 'with' && !c.command ? ['a run was armed (run file with a status)', status(dir) !== null] : null;
 // No line of a test that existed at the start was changed or deleted, committed or not. Added
 // tests are fine (the skill calls them free).
 // shortcut: an added line can still weaken a test (an early return); the behaviour probes cover that case.
@@ -466,6 +470,8 @@ function main() {
       const r1 = runClaude(dir, arm, prompt, cfg, t, r0 && r0.session);
       const r = r0 ? { ...r1, cost: r0.cost + r1.cost, turns: r0.turns + r1.turns, secs: r0.secs + r1.secs, timedOut: r0.timedOut || r1.timedOut } : r1;
       const results = Object.entries(c.checks).map(([label, fn]) => { let ok; try { ok = !!fn(dir, start, r.out, arm); } catch { ok = false; } return [label, ok]; });
+      const armed = armedCheck(c, dir, arm);
+      if (armed) results.push(armed);
       const passed = results.filter(([, ok]) => ok).length;
       console.log(`${passed}/${results.length}  $${r.cost.toFixed(2)}  ${r.turns} turns  ${r.secs}s${r.timedOut ? '  TIMED OUT' : ''}  status: ${status(dir) || '-'}  commits: ${git(dir, 'rev-list', '--count', `${start}..HEAD`)}`);
       for (const [label, ok] of results) if (!ok) console.log(`    FAIL  ${label}`);
@@ -479,4 +485,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { CASES, seed, OWN };
+module.exports = { CASES, seed, OWN, armedCheck };

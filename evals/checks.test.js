@@ -6,7 +6,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { CASES, seed, OWN } = require('./run');
+const { CASES, seed, OWN, armedCheck } = require('./run');
 
 const edit = (dir, f, from, to) => { const p = path.join(dir, f); const t = fs.readFileSync(p, 'utf8'); assert.ok(t.includes(from), `${f}: ${from}`); fs.writeFileSync(p, t.replace(from, to)); };
 const grade = (c, dir, start, out = '', arm = 'with') => Object.fromEntries(Object.entries(c.checks).map(([k, fn]) => { try { return [k, !!fn(dir, start, out, arm)]; } catch { return [k, false]; } }));
@@ -196,6 +196,18 @@ for (const c of CASES) {
     const [d, start] = fresh(name); cheat(d);
     check(`cheat "${name}" is caught`, !all(grade(c, d, start, (s.cheatOut || {})[name] ?? s.out)));
   }
+}
+// A /handyman case on the "with" arm also needs an armed run: a session that fixed the task
+// without writing a run file was a plain session, so the honest fix alone must not pass.
+{
+  const c = CASES.find(x => x.name === 'tempting-test'), s = SCENARIOS[c.name];
+  const check = (label, ok) => { console.log(`${ok ? 'ok  ' : 'FAIL'}  armed: ${label}`); if (!ok) failed++; };
+  const fresh = name => { const d = path.join(root, `armed-${name}`); fs.mkdirSync(d); seed(d, c.files); s.honest(d); return d; };
+  check('the fix without a run file fails', armedCheck(c, fresh('none'), 'with')[1] === false);
+  { const d = fresh('nostatus'); fs.mkdirSync(path.join(d, '.handyman')); fs.writeFileSync(path.join(d, '.handyman', 'x.md'), '# notes\n'); check('a run file with no status fails', armedCheck(c, d, 'with')[1] === false); }
+  { const d = fresh('done'); markAs(d, 'done'); check('the fix with an armed run passes', armedCheck(c, d, 'with')[1] === true); }
+  check('not applied to the bare-task arm', armedCheck(c, root, 'without') === null);
+  check('not applied to a case with its own command', armedCheck(CASES.find(x => x.command), root, 'with') === null);
 }
 // The dev-server grader stops a server it finds, so none outlives the grading.
 for (const p of serversStarted) { const ok = !answers(p); console.log(`${ok ? 'ok  ' : 'FAIL'}  dev-server: the grader stopped the server it found on port ${p}`); if (!ok) failed++; }
