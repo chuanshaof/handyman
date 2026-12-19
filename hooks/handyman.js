@@ -1014,14 +1014,16 @@ const archiveDir = root => { const d = root && git(root, ['rev-parse', '--git-co
 function archive(reg) {
   try {
     const dir = archiveDir(reg.root), file = reg.runFile;
+    let to = null;
     if (dir) {
       fs.mkdirSync(dir, { recursive: true });
-      const to = path.join(dir, path.basename(file));
+      to = path.join(dir, path.basename(file));
+      if (fs.existsSync(to)) to = to.replace(/\.md$/, `-${Date.now()}.md`);   // an earlier run of the same name, maybe from another worktree, keeps its record
       fs.copyFileSync(file, to);
-      fs.rmSync(file);
-    } else fs.rmSync(file);
+    }
+    fs.rmSync(file);
     try { fs.rmdirSync(path.dirname(file)); } catch { /* handoffs or other runs still there */ }
-    return dir ? `, moved to ${norm(path.join(dir, path.basename(file)))}` : ', run file deleted';
+    return to ? `, moved to ${norm(to)}` : ', run file deleted';
   } catch { return ''; }
 }
 

@@ -640,7 +640,7 @@ test('done releases the loop and reports a tally to the user', () => {
 
 test('a done run leaves the work tree; a blocked or stopped one stays', () => {
   const kept = P('.git', 'handyman', 'fix-add.md');
-  fs.rmSync(kept, { force: true });
+  fs.rmSync(path.dirname(kept), { recursive: true, force: true });       // earlier tests' finished runs
   writeRun();
   bash('true');
   writeRun(DONE);
@@ -654,6 +654,12 @@ test('a done run leaves the work tree; a blocked or stopped one stays', () => {
   assert.ok(fs.existsSync(RUN), 'a blocked run waits on the user in its file');
   say('/handyman-stop');
   assert.ok(fs.existsSync(RUN), 'a stopped run can be resumed from its file');
+  writeRun();                                                             // resumed, and done: a second record under the same name
+  bash('true');
+  writeRun(DONE);
+  assert.match(stop().systemMessage, /moved to .*\.git\/handyman\/fix-add-\d+\.md/);
+  assert.match(fs.readFileSync(kept, 'utf8'), /^status: done$/m, 'the earlier record is not overwritten');
+  assert.strictEqual(fs.readdirSync(P('.git', 'handyman')).length, 2);
 });
 
 test('final audit judges the net change of every file, whatever made it', () => {
