@@ -105,13 +105,12 @@ back" in your own words still ends a run.
 If you gave a time limit ("spend at most two hours"), the agent records it as
 `budget_minutes` and is told to wrap up once it is spent.
 
-When you come back, read the report in the chat, or in `.handyman/<slug>.md` for a run that is
-blocked or stopped. Yardstick
-changes come first in the report. The one-line tally printed when the loop is released is
-written by the hook, not by the model:
+When you come back, read the report in the chat, or in `.handyman/<slug>.md` (in
+`.git/handyman/` once the run is done). Yardstick changes come first in the report. The
+one-line tally printed when the loop is released is written by the hook, not by the model:
 
 ```
-handyman: done: .handyman/fix-eval.md (yardstick changes: 1, gate misreads: 1, parked: 0, blocked stops: 3)
+handyman: done: .handyman/fix-eval.md (yardstick changes: 1, gate misreads: 1, parked: 0, blocked stops: 3), moved to <repo>/.git/handyman/fix-eval.md
 ```
 
 `gate misreads` counts entries the agent logged as `false positive`: ordinary code the gate
