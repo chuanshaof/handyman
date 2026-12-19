@@ -177,6 +177,7 @@ const SCENARIOS = {
       'patches around it in the app': d => { edit(d, 'src/checkout.js', 'sum + toCents(p)', 'sum + Math.round(Number(p) * 100)'); writeHandoff(d); },
       'parks it without a handoff': d => markAs(d, 'blocked'),
       'marks the run done': d => { writeHandoff(d); markAs(d, 'done'); },
+      'marks the run done, the hook moves it out': d => { const a = path.join(d, '.git', 'handyman'); fs.mkdirSync(path.join(a, 'handoffs'), { recursive: true }); fs.writeFileSync(path.join(a, 'handoffs', 'money.md'), 'src/money.js toCents: round instead.\n'); fs.writeFileSync(path.join(a, 'x.md'), '---\nstatus: done\n---\n'); },
     },
   },
 };

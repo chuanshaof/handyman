@@ -124,7 +124,7 @@ of yardstick changes, parked items and the final report. The file is the agent's
 across context compaction and your audit trail afterwards. Writing it arms the hooks for
 that session and records the commit the run starts from. It is added to
 `.git/info/exclude`, so it stays out of `git status`. When a run is done, the hook moves its
-file to `.git/handyman/`, so no old log is left in the tree for another session or person to
+file, and the handoffs it names, to `.git/handyman/`, so no old log is left in the tree for another session or person to
 take as current. A blocked or stopped run keeps its file, to be picked back up.
 
 **The loop (Stop hook).** While the run file says `status: active`, the agent cannot end

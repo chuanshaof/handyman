@@ -1009,20 +1009,30 @@ function blockedGate(run, unlogged) {
 
 // A finished run's file leaves the work tree: left there, other sessions and people read an old
 // log as the state of things. It moves into the repository's git folder, where the record stays
-// for /handyman-status and for a run that handed work here; without git it is deleted.
+// for /handyman-status and for a run that handed work here; without git it is deleted. Its
+// handoffs go with it: those it names, or all of them when no other run is left to own one.
 const archiveDir = root => { const d = root && git(root, ['rev-parse', '--git-common-dir']); return d ? path.join(path.resolve(root, d), 'handyman') : null; };
+function moveOut(file, dir) {
+  let to = null;
+  if (dir) {
+    fs.mkdirSync(dir, { recursive: true });
+    to = path.join(dir, path.basename(file));
+    if (fs.existsSync(to)) to = to.replace(/\.md$/, `-${Date.now()}.md`);   // an earlier one of the same name, maybe from another worktree, keeps its record
+    fs.copyFileSync(file, to);
+  }
+  fs.rmSync(file);
+  return to;
+}
 function archive(reg) {
   try {
-    const dir = archiveDir(reg.root), file = reg.runFile;
-    let to = null;
-    if (dir) {
-      fs.mkdirSync(dir, { recursive: true });
-      to = path.join(dir, path.basename(file));
-      if (fs.existsSync(to)) to = to.replace(/\.md$/, `-${Date.now()}.md`);   // an earlier run of the same name, maybe from another worktree, keeps its record
-      fs.copyFileSync(file, to);
-    }
-    fs.rmSync(file);
-    try { fs.rmdirSync(path.dirname(file)); } catch { /* handoffs or other runs still there */ }
+    const dir = archiveDir(reg.root), file = reg.runFile, home = path.dirname(file), hand = path.join(home, 'handoffs');
+    const text = fs.readFileSync(file, 'utf8');
+    const alone = !fs.readdirSync(home).some(n => n.endsWith('.md') && n !== path.basename(file));
+    let names = [];
+    try { names = fs.readdirSync(hand).filter(n => n.endsWith('.md')); } catch { /* no handoffs */ }
+    for (const n of names) if (alone || text.includes(`handoffs/${n}`)) moveOut(path.join(hand, n), dir && path.join(dir, 'handoffs'));
+    const to = moveOut(file, dir);
+    for (const d of [hand, home]) try { fs.rmdirSync(d); } catch { /* another run's files still there */ }
     return to ? `, moved to ${norm(to)}` : ', run file deleted';
   } catch { return ''; }
 }

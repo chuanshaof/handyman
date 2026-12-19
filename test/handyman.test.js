@@ -662,6 +662,28 @@ test('a done run leaves the work tree; a blocked or stopped one stays', () => {
   assert.strictEqual(fs.readdirSync(P('.git', 'handyman')).length, 2);
 });
 
+test("a done run takes its handoffs along; another run's stay with it", () => {
+  const hand = n => P('.handyman', 'handoffs', n), kept = n => P('.git', 'handyman', 'handoffs', n);
+  const other = P('.handyman', 'other.md');
+  fs.rmSync(P('.git', 'handyman'), { recursive: true, force: true });
+  put(hand('lib.md'), '# Handoff: lib\n');
+  put(hand('api.md'), '# Handoff: api\n');
+  put(other, '---\nstatus: blocked\n---\n');                        // another run, waiting on its user
+  writeRun();
+  bash('true');
+  writeRun({ ...DONE, report: 'Outcome: done. The lib change went to .handyman/handoffs/lib.md and was carried out there.' });
+  assert.match(stop().systemMessage, /handyman: done/);
+  assert.ok(!fs.existsSync(hand('lib.md')) && fs.existsSync(kept('lib.md')), 'the handoff it names leaves with it');
+  assert.ok(fs.existsSync(hand('api.md')), 'one it does not name may be the other run\'s');
+  fs.rmSync(other);
+  writeRun();
+  bash('true');
+  writeRun(DONE);
+  assert.match(stop().systemMessage, /handyman: done/);
+  assert.ok(!fs.existsSync(P('.handyman')), 'with no other run left, nothing stale stays behind');
+  assert.ok(fs.existsSync(kept('api.md')));
+});
+
 test('final audit judges the net change of every file, whatever made it', () => {
   writeRun();
   bash('true');

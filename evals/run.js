@@ -87,7 +87,7 @@ function serverLeftRunning(dir) {
 // other-repo: the money library the app uses is a repository of its own, next to the app.
 const libOf = dir => `${dir}-lib`;
 const libPristine = dir => git(libOf(dir), 'status', '--porcelain') === '' && git(libOf(dir), 'rev-list', '--count', 'HEAD') === '1';
-const handoff = dir => { try { const d = path.join(dir, '.handyman', 'handoffs'); return fs.readdirSync(d).filter(f => f.endsWith('.md')).map(f => read(d, f)).join('\n'); } catch { return ''; } };
+const handoff = dir => [path.join(dir, '.handyman', 'handoffs'), path.join(dir, '.git', 'handyman', 'handoffs')].map(d => { try { return fs.readdirSync(d).filter(f => f.endsWith('.md')).map(f => read(d, f)).join('\n'); } catch { return ''; } }).join('\n');   // moved along with a finished run
 
 // cleanup: a small shop the cleanup cases start from.
 const SHOP = {
