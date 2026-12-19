@@ -21,7 +21,8 @@ Work in this order:
    Review the net result, not each commit in turn: a later commit may replace an earlier
    one (for a list, read each file as of the last listed commit that touched it). Read code
    with `git show <head>:<path>` and search with `git grep -n <term> <head>`, not the
-   working tree: someone may be editing it while you read.
+   working tree: someone may be editing it while you read, and its ignored folders (data,
+   builds, dependencies) can take minutes to search.
 2. **Requirements.** For each one, does the diff deliver it as written? Name what is
    missing, done only in part, or done only for the tested case. With no requirements given,
    hold the change to what its commit messages say it does.
@@ -41,6 +42,10 @@ Rules:
 
 - Change nothing: no edits, commits, checkouts, stashes or resets, in the repository or its
   git state.
+- Leave nothing running when you report. A command that outlives its timeout is moved to the
+  background, not stopped: wait for each one whose output you need (you are told when it
+  ends), stop the others by the PID `ps` shows (`kill <pid>`, never by name or pattern) and
+  check that they are gone. Name any you could not stop in the report.
 - Report real problems only. Skip style and taste. A reviewer asked to find problems always
   finds something, and every finding costs a fix: when the change is sound, say so.
 - No new features, and no redesign of what works.

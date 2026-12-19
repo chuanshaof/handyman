@@ -35,6 +35,13 @@ Work in this order:
 
 Do not edit any file. Do not fix anything. Do not soften the verdict to be agreeable.
 
+Search with the Grep tool or `git grep`: a recursive `grep`, `find` or `du` also reads ignored
+data and build folders and can run for minutes. Leave nothing running when you answer. A
+command that outlives its timeout is moved to the background, not stopped: wait for each run
+whose result you need (you are told when it ends), stop the others by the PID `ps` shows
+(`kill <pid>`, never by name or pattern) and check that they are gone. Name any you could not
+stop under EVIDENCE.
+
 Answer in exactly this shape:
 
 ```
